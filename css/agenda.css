@@ -411,7 +411,7 @@ fieldset.px-field legend { margin-bottom: 8px; }
   .agenda-hero__aside { flex-direction: row-reverse; align-items: center; justify-content: space-between; }
   .agenda-hero__blocks { flex: none; }
 }
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   /* compact hero so the calendar shows up early on phones/tablets (text stays available to screen readers) */
   .section.agenda-hero { padding-top: var(--space-4); }
   .agenda-hero__title { margin-bottom: var(--space-2); }
@@ -424,6 +424,8 @@ fieldset.px-field legend { margin-bottom: 8px; }
   .welcome { padding: var(--space-5) var(--space-3) var(--space-3); margin-bottom: var(--space-4); gap: var(--space-2); }
   .welcome__body .sprite-star { display: none; }
   .agenda-section { padding-top: var(--space-3); }
+}
+@media (max-width: 760px) {
   .mcell { min-height: 96px; }
   .ev--chip .ev__time { display: none; }
   .toolbar__right { flex-direction: column-reverse; align-items: stretch; }
