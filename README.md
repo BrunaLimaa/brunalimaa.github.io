@@ -16,6 +16,10 @@ css/theme.css     Shared design system: tokens, pixel borders, buttons, panels, 
 css/about.css     About page styles
 js/common.js      Shared runtime: HUD, nav, sound, coins/XP store, toasts, confetti, modals, bonus blocks
 js/about.js       About page interactions
+css/agenda.css    Agenda page styles
+js/agenda.js      Agenda controller (views, editor modal, shortcuts, rewards, import/export)
+js/agenda/        core.js (pure date/recurrence/overlap/.ics logic), store.js (localStorage "bl.agenda.v1"),
+                  views.js (HTML renderers), drag.js (pointer/touch drag & drop)
 assets/*.svg      Original hand-made pixel art (avatar, heart, coin, star, blocks, bricks, clouds, hills…)
 .nojekyll         Tells GitHub Pages to serve files as-is
 ```
