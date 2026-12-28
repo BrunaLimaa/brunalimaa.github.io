@@ -75,3 +75,8 @@ window.addEventListener('keydown', (e) => {
   typed = (typed + e.key.toLowerCase()).slice(-4);
   if (typed === 'love') { burst(null, { count: 40, spread: 260, shapes: ['heart'] }); addCoins(3, null); typed = ''; }
 });
+
+// BUG HUNT — the playable platformer living below the hero rainbow
+import('./game/engine.js').then(({ initGameStage }) => {
+  initGameStage({ startAfter: document.querySelector('.hero__trail'), contentRoot: document.getElementById('main') });
+}).catch((err) => console.error('Bug Hunt failed to load', err));

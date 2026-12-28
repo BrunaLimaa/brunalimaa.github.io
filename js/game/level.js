@@ -1,5 +1,5 @@
 /**
- * level.js — the world map for "WORLD 1-1: THE PINK STACK" (pure data, no DOM).
+ * level.js — the world map for "STAGE 1: THE PINK STACK" (pure data, no DOM).
  *
  * The level is a grid of 16px tiles, ROWS tall. Rows 0..9 are open air, the ground
  * surface is the top of row GROUND_ROW (10) and the ground is 2 rows thick.
