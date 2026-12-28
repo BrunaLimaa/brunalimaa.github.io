@@ -76,6 +76,13 @@
 
 /* ---------- SHARED SECTION BITS ---------- */
 .section-lead { margin: -8px 0 var(--space-5); font-size: 1.15rem; }
+/* loose text (no panel) sits on the busy world scenery: give it a soft cream backing for contrast */
+.section-lead, .inventory__status:not(:empty) {
+  width: fit-content; max-width: 100%;
+  background: rgba(255, 246, 251, .88);
+  box-shadow: 0 0 0 6px rgba(255, 246, 251, .88);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
 
 /* ---------- STATS ---------- */
 .stats__grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-6); align-items: start; }

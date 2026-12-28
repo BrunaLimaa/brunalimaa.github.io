@@ -45,8 +45,8 @@ export function initGameStage({ startAfter, contentRoot, mount = document.body, 
   ui.innerHTML = `
     <p class="sr-only" id="game-help">Optional mini-game. Press Play, then use the left and right arrow keys (or A and D) to move and the up arrow, W or Space to jump. Bump the code blocks from below for coins and jump on the bugs to fix them. Press Escape to pause and get your keyboard back.</p>
     <div class="game-ui__bar">
-      <button type="button" class="px-btn px-btn--gold game-btn game-btn--play" aria-pressed="false" aria-describedby="game-help">
-        <span class="game-btn__icon" aria-hidden="true">▶</span><span class="game-btn__label">PLAY</span><span class="sr-only"> ${title} mini-game</span>
+      <button type="button" class="px-btn px-btn--gold game-btn game-btn--play" aria-describedby="game-help">
+        <span class="game-btn__icon game-icon game-icon--play" aria-hidden="true"></span><span class="game-btn__label">PLAY</span><span class="sr-only"> ${title} mini-game</span>
       </button>
       <div class="game-hud" aria-hidden="true">
         <span class="game-hud__hearts"></span>
@@ -54,23 +54,26 @@ export function initGameStage({ startAfter, contentRoot, mount = document.body, 
         <span class="game-hud__item game-hud__bugs" title="Bugs fixed"><i class="game-hud__bug"></i><b data-game-bugs>0</b></span>
       </div>
     </div>
-    <div class="game-hint pixel-xs" aria-hidden="true">◀ ▶ MOVE · ▲ / SPACE JUMP · ESC PAUSE</div>
+    <div class="game-hint pixel-xs" aria-hidden="true"><span class="game-arrow game-arrow--left"></span><span class="game-arrow game-arrow--right"></span> / A D MOVE · <span class="game-arrow game-arrow--up"></span> / SPACE JUMP · ESC PAUSE</div>
     <div class="game-touch" aria-hidden="true">
       <div class="game-touch__pad">
-        <button type="button" class="game-touch__btn" data-act="left" tabindex="-1">◀</button>
-        <button type="button" class="game-touch__btn" data-act="right" tabindex="-1">▶</button>
+        <button type="button" class="game-touch__btn" data-act="left" tabindex="-1" aria-label="Left"><span class="game-arrow game-arrow--left"></span></button>
+        <button type="button" class="game-touch__btn" data-act="right" tabindex="-1" aria-label="Right"><span class="game-arrow game-arrow--right"></span></button>
       </div>
       <button type="button" class="game-touch__btn game-touch__btn--jump" data-act="jump" tabindex="-1">JUMP</button>
     </div>
     <div class="game-over" hidden>
       <p class="game-over__title">GAME OVER</p>
       <p class="game-over__text">The bugs won this round…</p>
-      <button type="button" class="px-btn px-btn--rose game-btn game-btn--continue">CONTINUE? ▶</button>
+      <button type="button" class="px-btn px-btn--rose game-btn game-btn--continue">CONTINUE? <span class="game-arrow game-arrow--right" aria-hidden="true"></span></button>
     </div>
     <p class="sr-only" aria-live="polite" data-game-live></p>`;
   const sky = document.querySelector('.sky');
   if (sky && sky.parentNode === document.body) sky.after(stage, fgWrap); else mount.prepend(stage, fgWrap);
-  mount.append(ui);
+  // Put the game UI just before the content (not after the footer) so keyboard users reach PLAY
+  // right after the site nav. It stays a sibling of <main> so the play-mode scrim on <main> doesn't fade it.
+  if (contentRoot.parentNode === mount) contentRoot.before(ui); else mount.append(ui);
+  document.documentElement.classList.add('has-game');
   const playBtn = ui.querySelector('.game-btn--play');
   const playLabel = ui.querySelector('.game-btn__label');
   const playIcon = ui.querySelector('.game-btn__icon');
@@ -92,6 +95,7 @@ export function initGameStage({ startAfter, contentRoot, mount = document.body, 
   const player = { x: level.start.x, y: level.start.y, w: 10, h: 22, vx: 0, vy: 0, onGround: false, facing: 1, coyoteT: 0, bufferT: 0, invT: 0, hurtT: 0, animT: 0, hearts: MAX_HEARTS, safeX: level.start.x, deployT: 0 };
   let state = 'idle'; // idle | playing | paused | over
   let pausedReason = '';
+  let hintTimer = 0;
   let fixed = Number(storage.get('game.fixed', 0)) || 0;
   const particles = []; // {type, x, y, vx, vy, t, life, text?, color?}
   let camX = 0, time = 0, drift = 0, acc = 0, last = 0, raf = 0, idleSkip = 0;
@@ -132,10 +136,13 @@ export function initGameStage({ startAfter, contentRoot, mount = document.body, 
     view.horizon = (view.clipBottom - lift) / view.S - 30; // logical y of the ground surface on screen
     const header = document.querySelector('.site-header');
     const hb = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
-    ui.style.setProperty('--game-top', `${Math.max(view.clipTop, hb)}px`);
+    const gameTop = `${Math.max(view.clipTop, hb)}px`;
+    ui.style.setProperty('--game-top', gameTop);
+    document.documentElement.style.setProperty('--game-top', gameTop);
     const clip = `inset(${view.clipTop}px 0 ${vh - view.clipBottom}px 0)`;
     stage.style.clipPath = clip; fgWrap.style.clipPath = clip; ui.style.clipPath = clip;
     ui.style.setProperty('--game-bottom', `${vh - view.clipBottom}px`);
+    document.documentElement.style.setProperty('--game-bottom', `${vh - view.clipBottom}px`);
     const vis = view.visible ? 'visible' : 'hidden';
     if (stage.style.visibility !== vis) { stage.style.visibility = vis; fgWrap.style.visibility = vis; ui.style.visibility = vis; }
     return sizeChanged;
@@ -163,10 +170,14 @@ export function initGameStage({ startAfter, contentRoot, mount = document.body, 
     ui.classList.toggle('is-touch', usingTouch);
     document.documentElement.classList.toggle('game-touch-ui', usingTouch);
     fgWrap.classList.toggle('is-front', next === 'playing' || next === 'over');
+    if (next === 'playing' || next === 'over') ui.classList.add('has-played');
     const on = next === 'playing';
-    playBtn.setAttribute('aria-pressed', String(on));
+    // plain button whose name says what it does (no aria-pressed: a toggle's name must not change)
     playLabel.textContent = on ? 'PAUSE' : next === 'paused' ? 'RESUME' : 'PLAY';
-    playIcon.textContent = on ? '❚❚' : '▶';
+    playIcon.classList.toggle('game-icon--pause', on);
+    playIcon.classList.toggle('game-icon--play', !on);
+    // the page content is only a faint backdrop while playing: keep stray clicks off its buttons
+    contentRoot.toggleAttribute('data-game-backdrop', next === 'playing' || next === 'over');
     overEl.hidden = next !== 'over';
     kick();
   }
@@ -181,10 +192,17 @@ export function initGameStage({ startAfter, contentRoot, mount = document.body, 
     setState('playing');
     pausedReason = '';
     last = 0;
+    showHint();
     ui.focus({ preventScroll: true });
     playSound('powerup');
     awardOnce('game.first-play', { xp: 5, title: 'PLAYER 1 READY!', message: 'You started Bug Hunt. +5 XP' });
     say('Game started. Arrow keys to move, Space to jump, Escape to pause.');
+  }
+  // controls hint: shown for 9s after each start (timer-based, so reduced-motion users still see it)
+  function showHint() {
+    clearTimeout(hintTimer);
+    ui.classList.remove('is-hint-done');
+    hintTimer = setTimeout(() => ui.classList.add('is-hint-done'), 9000);
   }
   function pause(reason = 'user', focusButton = false) {
     if (state !== 'playing') return;
@@ -192,7 +210,7 @@ export function initGameStage({ startAfter, contentRoot, mount = document.body, 
     input.clear();
     setState('paused');
     if (focusButton) playBtn.focus({ preventScroll: true });
-    if (reason === 'user') say('Game paused. Your keyboard is back to normal.');
+    if (reason === 'user' || reason === 'focus') say('Game paused. Your keyboard is back to normal.');
   }
   function toggle() { if (state === 'playing') pause('user', false); else play(); }
 
@@ -229,6 +247,7 @@ export function initGameStage({ startAfter, contentRoot, mount = document.body, 
     playSound('error');
     renderHud();
     if (player.hearts <= 0) gameOver();
+    else say(`Ouch! ${player.hearts} heart${player.hearts === 1 ? '' : 's'} left.`);
   }
 
   function bumpBlock(b) {
@@ -597,6 +616,13 @@ export function initGameStage({ startAfter, contentRoot, mount = document.body, 
   window.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', onVis);
   window.addEventListener('pointerdown', onPointer, { passive: true });
+  // focus moved onto a page link/button (Tab, click): keys now belong to it, so pause instead of
+  // leaving a "playing" game that silently ignores the keyboard
+  const onFocusIn = (e) => {
+    if (state !== 'playing' || ui.contains(e.target) || !(e.target instanceof Element)) return;
+    if (e.target.matches('a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]:not([tabindex="-1"])')) pause('focus');
+  };
+  document.addEventListener('focusin', onFocusIn);
   playBtn.addEventListener('click', toggle);
   contBtn.addEventListener('click', continueGame);
   // tapping the PLAY button with a finger should reveal the touch pad
@@ -620,6 +646,8 @@ export function initGameStage({ startAfter, contentRoot, mount = document.body, 
       input.destroy(); offHud();
       window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('focusin', onFocusIn); clearTimeout(hintTimer);
+      contentRoot.removeAttribute('data-game-backdrop'); document.documentElement.classList.remove('has-game', 'game-is-playing', 'game-touch-ui');
       stage.remove(); fgWrap.remove(); ui.remove();
       document.documentElement.classList.remove('game-is-playing', 'game-touch-ui');
     },

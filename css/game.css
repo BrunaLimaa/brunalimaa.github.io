@@ -11,6 +11,14 @@
   contain: strict;
 }
 .game-fg.is-front { z-index: 40; }        /* above <main> (z 1), below the sticky header (z 50) */
+
+/* while playing, the page content becomes a faint backdrop so neither the copy nor the game fights
+   for contrast, and stray clicks/taps can't hit card buttons hidden behind the world */
+#main[data-game-backdrop] > :not(.hero) {
+  opacity: .3; filter: saturate(.55);
+  pointer-events: none; user-select: none;
+}
+#main > * { transition: opacity .2s ease-out, filter .2s ease-out; }
 .game-stage__canvas, .game-fg__canvas {
   display: block; max-width: none;
   image-rendering: pixelated; image-rendering: crisp-edges;
@@ -37,7 +45,19 @@
   min-height: 40px; padding: 9px 14px 8px; gap: 8px;
   font-size: var(--fs-pixel-sm, 10px);
 }
-.game-btn__icon { font-size: 9px; line-height: 1; letter-spacing: -1px; }
+/* crisp CSS-drawn icons (Press Start 2P has no ◀ ▶ ▲ glyphs, so text arrows fell back tiny) */
+.game-icon { display: inline-block; flex: none; width: 10px; height: 12px; }
+.game-icon--play { width: 0; height: 0; border-block: 6px solid transparent; border-left: 9px solid currentColor; }
+.game-icon--pause { box-shadow: inset 3px 0 0 currentColor, inset -3px 0 0 currentColor; width: 9px; }
+.game-arrow { --a: 6px; display: inline-block; width: 0; height: 0; vertical-align: middle; flex: none; }
+.game-arrow--left  { border-block: var(--a) solid transparent; border-right: calc(var(--a) * 1.3) solid currentColor; }
+.game-arrow--right { border-block: var(--a) solid transparent; border-left: calc(var(--a) * 1.3) solid currentColor; }
+.game-arrow--up    { border-inline: var(--a) solid transparent; border-bottom: calc(var(--a) * 1.3) solid currentColor; }
+.game-arrow + .game-arrow { margin-left: 4px; }
+.game-hint .game-arrow { --a: 5px; vertical-align: -1px; }
+.game-hint .game-arrow--up { vertical-align: 1px; }
+.game-btn--continue .game-arrow { --a: 5px; margin-left: 6px; vertical-align: -2px; }
+.game-touch__btn .game-arrow { --a: 12px; display: block; margin: auto; }
 .game-ui:not(.is-playing) .game-btn--play { animation: game-nudge 1.6s steps(2) infinite; }
 @keyframes game-nudge { 50% { transform: translateY(-2px); } }
 
@@ -65,8 +85,8 @@
   box-shadow: 0 0 0 2px var(--ink, #3A1240);
   pointer-events: none; opacity: 0; transition: opacity .3s;
 }
-.game-ui.is-playing:not(.is-touch) .game-hint { opacity: 1; animation: game-hint-out 0s 9s forwards; }
-@keyframes game-hint-out { to { opacity: 0; } }
+/* hidden again by a JS timer (.is-hint-done), not an animation-delay, so reduced-motion users see it too */
+.game-ui.is-playing:not(.is-touch):not(.is-hint-done) .game-hint { opacity: 1; }
 
 /* touch pad (coarse pointers, only while playing) */
 .game-touch { display: none; }
@@ -101,15 +121,27 @@
 .game-over__title { font-size: var(--fs-pixel-lg, 16px); color: var(--bubble, #FFA6D2); margin-bottom: 8px; }
 .game-over__text { font-family: var(--font-body, sans-serif); font-size: 1rem; margin-bottom: 10px; }
 
-/* while playing on a touch device, keep site toasts clear of the jump button */
-html.game-is-playing.game-touch-ui .toast-stack { bottom: auto; top: calc(var(--hud-h, 44px) + 16px); }
+/* Toasts vs. game UI.
+   Playing on touch: the pad owns the bottom and PAUSE + HUD sit at the top of the play area,
+   so stack toasts just below that bar (never over the HUD, PAUSE or the header nav). */
+html.game-is-playing.game-touch-ui .toast-stack { bottom: auto; top: calc(var(--game-top, 0px) + 74px); }
+/* idle on narrow screens: keep toasts above the PLAY bar */
+@media (max-width: 640px) {
+  html.has-game:not(.game-is-playing) .toast-stack { bottom: max(16px, calc(var(--game-bottom, 0px) + 72px)); }
+}
 
 @media (max-width: 520px) {
   .game-hud { gap: 8px; padding: 5px 8px; }
   .game-btn.px-btn { padding-inline: 10px; }
+  /* idle on phones: just the PLAY button (the HUD appears once you've played) */
+  .game-ui:not(.has-played) .game-hud { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .game-ui:not(.is-playing) .game-btn--play { animation: none; }
-  .game-hint { transition: none; }
+  .game-hint, #main > * { transition: none; }
 }
 @media print { .game-stage, .game-fg, .game-ui { display: none !important; } }
+
+/* leave a strip of brick ground below the last panel so the PLAY bar (pinned to the ground at the
+   end of <main>) never sits on top of the contact panel when scrolled to the bottom */
+html.has-game #main { padding-bottom: 84px; }
