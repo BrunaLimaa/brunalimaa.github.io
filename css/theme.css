@@ -181,7 +181,7 @@ small, .text-small { font-size: var(--fs-small); }
 /* rainbow stripe divider */
 .rainbow-stripe { height: 12px; background: var(--rainbow); box-shadow: 0 4px 0 var(--ink), 0 -4px 0 var(--ink); }
 .rainbow-trail {
-  height: 24px; background: var(--rainbow-v); background-size: 100% 24px;
+  height: 36px; background: var(--rainbow-v); background-size: 100% 36px;
   -webkit-mask: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
           mask: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
 }
@@ -467,7 +467,7 @@ input[type="date"].px-input, input[type="time"].px-input { font-family: var(--fo
 .sky__rainbow {
   position: absolute; right: -40px; bottom: 90px; width: min(52vw, 620px); aspect-ratio: 2 / 1;
   background: url("../assets/rainbow.svg") center bottom / contain no-repeat;
-  opacity: .55;
+  opacity: .4;
 }
 .sky__cloud {
   position: absolute; left: 0; width: var(--w, 200px); aspect-ratio: 40 / 18;
@@ -482,9 +482,9 @@ input[type="date"].px-input, input[type="time"].px-input { font-family: var(--fo
   to   { transform: translateX(calc(100vw + 40px)); }
 }
 .sky__hills {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 170px;
-  background: url("../assets/hills.svg") left bottom / 640px 192px repeat-x;
-  opacity: .9;
+  position: absolute; left: 0; right: 0; bottom: 0; height: 120px;
+  background: url("../assets/hills.svg") left bottom / 440px 132px repeat-x;
+  opacity: .5;
 }
 .sky__sparkle {
   position: absolute; width: 18px; height: 18px;
