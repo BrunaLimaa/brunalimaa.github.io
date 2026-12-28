@@ -279,13 +279,11 @@ body.is-dragging-quest, body.is-dragging-quest * { cursor: grabbing !important; 
 .ev--block {
   container-type: size; container-name: block;
   position: absolute; z-index: 2;
-  /* Overlaps: split the column evenly while each slice stays >= --ev-min wide; when the column is too
-     narrow, cascade instead (Google-Calendar style): later quests are offset by --step and drawn on top. */
-  --ev-min: 112px;
+  /* Overlaps: real side-by-side slices, so a later quest never paints over an earlier quest's title.
+     Narrow slices get compact typography via the container queries below. */
   --span: calc(100% - 6px);
-  --step: min(calc(var(--span) / var(--cols)), max(12px, calc((var(--span) - var(--ev-min)) / var(--cm1, 1))));
-  left: calc(3px + var(--col) * var(--step));
-  width: max(calc(var(--span) / var(--cols) - 3px), calc(min(var(--ev-min), var(--span) - var(--col) * var(--step)) - 3px));
+  left: calc(3px + var(--col) * var(--span) / var(--cols));
+  width: calc(var(--span) / var(--cols) - 3px);
   z-index: calc(2 + var(--col));
   min-height: 26px;
   flex-direction: column; overflow: hidden;
@@ -315,9 +313,15 @@ body.is-dragging-quest, body.is-dragging-quest * { cursor: grabbing !important; 
 }
 @container block (max-width: 84px) {
   .ev__open { padding: 24px 4px 2px 6px !important; }
+  .ev__title::before { display: none; }
   .ev__title { -webkit-line-clamp: 3 !important; }
   .ev__title .cat-icon { display: none !important; }
   .ev__time, .ev__loc { display: none; }
+}
+@container block (max-width: 60px) {
+  .ev__open { padding: 22px 2px 2px 5px !important; }
+  .ev__title { font-size: .8rem !important; line-height: 1.1 !important; overflow-wrap: anywhere !important; -webkit-line-clamp: 4 !important; }
+  .ev__check { width: 22px; height: 22px; }
 }
 @container block (max-width: 84px) and (max-height: 50px) {
   .ev__open { padding: 2px 4px 2px 6px !important; }

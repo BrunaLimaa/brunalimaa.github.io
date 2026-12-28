@@ -79,6 +79,9 @@ body {
   display: flex;
   flex-direction: column;
   font-family: var(--font-body);
+  /* Pixelify Sans' fi/fl ligatures look like a capital "A" ("Arst", "Alp") — keep letters separate */
+  font-variant-ligatures: no-common-ligatures no-discretionary-ligatures;
+  font-feature-settings: "liga" 0, "clig" 0, "dlig" 0;
   font-size: var(--fs-body);
   line-height: 1.55;
   color: var(--ink);
@@ -86,6 +89,7 @@ body {
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
+button, input, select, textarea { font-variant-ligatures: no-common-ligatures no-discretionary-ligatures; font-feature-settings: "liga" 0, "clig" 0, "dlig" 0; }
 main { flex: 1 0 auto; position: relative; z-index: 1; }
 img, svg, video, canvas { display: block; max-width: 100%; }
 img, .pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }

@@ -131,7 +131,7 @@ export function renderTimeGrid(ctx, days) {
       const top = (o.startMin / 60) * HOUR_PX;
       const height = Math.max(((o.endMin - o.startMin) / 60) * HOUR_PX, 26);
       const short = o.endMin - o.startMin < 45;
-      return `<div class="${evClasses(o)} ev--block${short ? ' is-short' : ''}" style="${catStyle(o.ev.category)};top:${top}px;height:${height}px;--col:${o.col};--cols:${o.cols};--cm1:${Math.max(1, o.cols - 1)}"
+      return `<div class="${evClasses(o)} ev--block${short ? ' is-short' : ''}" style="${catStyle(o.ev.category)};top:${top}px;height:${height}px;--col:${o.col};--cols:${o.cols}"
           data-drag="grid" data-id="${h(o.id)}" data-date="${o.date}" data-start="${o.startMin}" data-end="${o.endMin}">
         <button type="button" class="ev__open" data-action="open" data-id="${h(o.id)}" data-date="${o.date}" data-fkey="ev:${h(o.key)}" title="${h(occLabel(o))}">
           <span class="ev__title">${catIcon(o.ev.category)}${h(o.ev.title)}</span>
