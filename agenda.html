@@ -6,6 +6,15 @@
   <title>Bruna Lima — Agenda</title>
   <meta name="description" content="Bruna's pixel-pink quest board: a personal agenda with month, week, day and quest-log views. Everything is saved only in your browser.">
   <meta name="theme-color" content="#FF4F9A">
+  <meta property="og:title" content="Bruna Lima — Quest Board">
+  <meta property="og:description" content="A pixel-pink personal agenda: month, week, day and quest-log views. Saved only in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://brunalimaa.github.io/agenda.html">
+  <meta property="og:image" content="https://brunalimaa.github.io/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Pixel-art card: Bruna Lima, Player 1, with a chibi coder avatar under heart and star blocks.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,14 +23,14 @@
   <link rel="stylesheet" href="./css/agenda.css">
   <script type="module" src="./js/agenda.js"></script>
 </head>
-<body data-page="agenda" data-world="2-1">
+<body data-page="agenda" data-world="QUESTS">
   <header id="site-header"></header>
 
   <main id="main" tabindex="-1">
     <section class="section agenda-hero" aria-labelledby="agenda-title">
       <div class="container agenda-hero__grid">
         <div class="agenda-hero__text">
-          <span class="section-kicker">WORLD 2-1 · QUEST BOARD</span>
+          <span class="section-kicker">STAGE: QUEST BOARD</span>
           <h1 id="agenda-title" class="agenda-hero__title"><span class="text-outline">MY</span> <span class="text-outline agenda-hero__title--gold">AGENDA</span></h1>
           <p class="agenda-hero__lead">
             Plan quests, clear them, collect coins! Every finished quest is
@@ -38,7 +47,7 @@
           <p class="privacy-note" id="privacy-note">
             <svg class="privacy-note__icon" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h4v1H2zM1 1h1v3H1zM6 1h1v3H6zM0 3h8v5H0z"/><path fill="#FFD84D" d="M3 4h2v2H3z"/></svg>
             <span><strong>Your agenda is saved only in this browser — nothing is uploaded.</strong>
-            It stays in this device's local storage; use <em>Export</em> to back it up.</span>
+            <span class="privacy-note__more">It stays in this device's local storage; use <em>Export</em> to back it up.</span></span>
           </p>
         </div>
       </div>
@@ -50,7 +59,7 @@
         <aside class="agenda__side" aria-label="Agenda tools">
           <button type="button" class="px-btn px-btn--lav px-btn--block side-toggle" aria-expanded="false" aria-controls="side-panels" data-action="toggle-side">
             <svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 1h8v1H0zM0 3h8v2H0zM0 6h8v1H0z"/></svg>
-            <span>TOOLS · FILTERS · STATS</span>
+            <span>TOOLS<span class="side-toggle__more"> · FILTERS · STATS</span></span>
           </button>
 
           <div class="side-panels" id="side-panels">
@@ -120,8 +129,8 @@
               <i class="sprite sprite-star float" aria-hidden="true"></i>
               <p>
                 <strong>Welcome, player!</strong> Quests with a <span class="welcome__dash">dashed outline</span> are
-                <strong>samples</strong> — edit, complete or delete them. Click an empty day or time slot to add a quest
-                and drag quests to move them (on touch screens: press and hold first).<span class="welcome__keys">
+                <strong>samples</strong> — edit, complete or delete them.<span class="welcome__more"> Click an empty day or time slot to add a quest
+                and drag quests to move them (on touch screens: press and hold first).</span><span class="welcome__keys">
                 Press <kbd>N</kbd> for a new quest or <kbd>?</kbd> for all controls.</span>
               </p>
             </div>

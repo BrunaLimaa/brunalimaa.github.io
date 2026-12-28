@@ -1,7 +1,7 @@
 // About page interactions. Shared runtime lives in common.js.
 import { initCommon, addXP, addCoins, awardOnce, burst, playSound, storage, toast } from './common.js';
 
-initCommon({ page: 'about', world: '1-1' });
+initCommon({ page: 'about', world: 'HOME' });
 
 /* --- avatar: press to jump ------------------------------------------- */
 const avatar = document.getElementById('avatar');

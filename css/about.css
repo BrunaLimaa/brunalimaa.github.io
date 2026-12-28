@@ -190,7 +190,7 @@ kbd {
 
 /* ---------- CONNECT ---------- */
 .connect__panel { text-align: center; padding: var(--space-7) var(--space-5); background-image: radial-gradient(circle at 20% 30%, rgba(255,79,154,.25), transparent 40%), radial-gradient(circle at 80% 70%, rgba(183,156,255,.25), transparent 40%); }
-.connect__kicker { color: var(--gold); margin-bottom: var(--space-4); letter-spacing: .1em; }
+.connect__kicker { color: var(--gold); margin: 0 auto var(--space-4); max-width: none; letter-spacing: .1em; }
 .connect__title { font-size: clamp(1.2rem, 3.4vw, 2rem); margin-bottom: var(--space-4); line-height: 1.4; }
 .connect__lead { margin: 0 auto var(--space-5); font-size: 1.2rem; }
 .connect__links { justify-content: center; gap: var(--space-4); }
@@ -199,15 +199,16 @@ kbd {
 /* ---------- RESPONSIVE ---------- */
 @media (max-width: 960px) {
   .hero__grid { grid-template-columns: 1fr; gap: var(--space-5); }
-  .hero__stage { min-height: 380px; order: -1; }
+  /* text first (matches DOM/focus order); the stage follows the CTAs */
+  .hero__stage { min-height: 300px; padding-bottom: 60px; }
   .hero__name--2 { margin-left: 40px; }
   .stats__grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   .hero { padding-top: var(--space-5); }
-  .hero__stage { min-height: 330px; padding-bottom: 60px; }
+  .hero__stage { min-height: 260px; padding-bottom: 52px; }
   .hero__platform { height: 60px; width: 88%; }
-  .avatar { width: 190px; }
+  .avatar { width: 160px; }
   .hero__blocks .bonus-block { --size: 48px; }
   .hero__lead { padding: var(--space-3) var(--space-4); font-size: 1.1rem; }
   .stats-list > div, .stat-bars li { grid-template-columns: 1fr; gap: 6px; }

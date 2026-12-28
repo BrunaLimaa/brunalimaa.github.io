@@ -1,4 +1,4 @@
-// Agenda page (WORLD 2-1). Shared runtime lives in common.js; pure logic in ./agenda/core.js.
+// Agenda page ("QUESTS" stage). Shared runtime lives in common.js; pure logic in ./agenda/core.js.
 import {
   initCommon, addCoins, addXP, removeXP, awardOnce, playSound, toast, burst, openModal, closeModal, escapeHTML, bindBonusBlocks,
 } from './common.js';
@@ -13,7 +13,7 @@ import {
 } from './agenda/views.js';
 import { initDrag } from './agenda/drag.js';
 
-initCommon({ page: 'agenda', world: '2-1' });
+initCommon({ page: 'agenda', world: 'QUESTS' });
 
 const REWARD = { coins: 10, xp: 20 };
 const CREATE_XP = 10;

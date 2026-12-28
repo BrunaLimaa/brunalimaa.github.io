@@ -1,0 +1,115 @@
+/* ==========================================================================
+   BUG HUNT — mini platformer layer for the About page (see js/game/engine.js)
+   Three fixed layers, all clipped by JS to the region below the hero rainbow:
+     .game-stage  parallax scenery (behind content)
+     .game-fg     world canvas (behind content; in front while playing)
+     .game-ui     play/pause, HUD, touch pad, game-over prompt
+   ========================================================================== */
+.game-stage, .game-fg {
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none; overflow: hidden;
+  contain: strict;
+}
+.game-fg.is-front { z-index: 40; }        /* above <main> (z 1), below the sticky header (z 50) */
+.game-stage__canvas, .game-fg__canvas {
+  display: block; max-width: none;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+
+.game-ui {
+  --game-bottom: 0px;
+  --game-top: 0px;
+  position: fixed; inset: 0; z-index: 45;
+  pointer-events: none;
+  font-family: var(--font-pixel, monospace);
+}
+.game-ui:focus { outline: none; }
+.game-ui > *, .game-ui__bar > * { pointer-events: auto; }
+.game-ui__bar {
+  position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: calc(var(--game-bottom) + 14px);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  pointer-events: none;
+}
+
+/* play / pause button: a compact px-btn */
+.game-btn.px-btn {
+  --btn-depth: 4px;
+  min-height: 40px; padding: 9px 14px 8px; gap: 8px;
+  font-size: var(--fs-pixel-sm, 10px);
+}
+.game-btn__icon { font-size: 9px; line-height: 1; letter-spacing: -1px; }
+.game-ui:not(.is-playing) .game-btn--play { animation: game-nudge 1.6s steps(2) infinite; }
+@keyframes game-nudge { 50% { transform: translateY(-2px); } }
+
+.game-hud {
+  display: flex; align-items: center; gap: 12px;
+  padding: 6px 10px; min-height: 32px;
+  background: var(--plum, #2A0C30); color: var(--cream, #FFF6FB);
+  font-size: var(--fs-pixel-xs, 8px); letter-spacing: .06em;
+  box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink), 4px 6px 0 0 rgba(58,18,64,.35);
+  margin: 3px;
+  pointer-events: none;
+}
+.game-hud__hearts { display: inline-flex; gap: 3px; }
+.game-hud__hearts .sprite-heart { width: 14px; height: 12px; }
+.game-hud__hearts .sprite-heart.is-empty { filter: grayscale(1) brightness(1.6) opacity(.45); }
+.game-hud__item { display: inline-flex; align-items: center; gap: 5px; }
+.game-hud__item b { font-weight: 400; min-width: 2ch; }
+.game-hud .sprite-coin { width: 9px; height: 14px; }
+.game-hud__bug { display: inline-block; width: 16px; height: 13px; background: url("../assets/game-bug.svg") center / contain no-repeat; image-rendering: pixelated; }
+
+.game-hint {
+  position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: calc(var(--game-bottom) + 74px);
+  padding: 5px 8px; font-size: var(--fs-pixel-xs, 8px); letter-spacing: .05em;
+  color: var(--ink, #3A1240); background: rgba(255, 246, 251, .92);
+  box-shadow: 0 0 0 2px var(--ink, #3A1240);
+  pointer-events: none; opacity: 0; transition: opacity .3s;
+}
+.game-ui.is-playing:not(.is-touch) .game-hint { opacity: 1; animation: game-hint-out 0s 9s forwards; }
+@keyframes game-hint-out { to { opacity: 0; } }
+
+/* touch pad (coarse pointers, only while playing) */
+.game-touch { display: none; }
+.game-ui.is-touch.is-playing .game-touch {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  position: absolute; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right));
+  bottom: calc(var(--game-bottom) + 12px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.game-touch__pad { display: flex; gap: 10px; pointer-events: none; }
+.game-touch__btn {
+  pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  width: 60px; height: 60px; border: 0; padding: 0;
+  font-family: var(--font-pixel, monospace); font-size: 14px; color: var(--ink, #3A1240);
+  background: rgba(255, 246, 251, .78);
+  box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink), inset 0 -5px 0 rgba(58,18,64,.18);
+  margin: 3px;
+}
+.game-touch__btn--jump { width: 84px; height: 72px; font-size: 10px; background: rgba(255, 79, 154, .85); color: #fff; text-shadow: 2px 2px 0 rgba(58,18,64,.5); }
+.game-touch__btn.is-down { transform: translateY(3px); filter: brightness(.92); }
+.game-ui.is-touch.is-playing .game-ui__bar { bottom: auto; top: calc(var(--game-top, 0px) + 10px); }
+
+/* game over prompt */
+.game-over {
+  position: absolute; left: 50%; bottom: calc(var(--game-bottom) + 34vh);
+  transform: translateX(-50%);
+  width: min(92vw, 340px); padding: 18px 18px 10px; text-align: center;
+  background: var(--plum, #2A0C30); color: var(--cream, #FFF6FB);
+  box-shadow: 0 -4px 0 0 var(--ink), 0 4px 0 0 var(--ink), -4px 0 0 0 var(--ink), 4px 0 0 0 var(--ink), 8px 10px 0 0 rgba(58,18,64,.35);
+}
+.game-over[hidden] { display: none; }
+.game-over__title { font-size: var(--fs-pixel-lg, 16px); color: var(--bubble, #FFA6D2); margin-bottom: 8px; }
+.game-over__text { font-family: var(--font-body, sans-serif); font-size: 1rem; margin-bottom: 10px; }
+
+/* while playing on a touch device, keep site toasts clear of the jump button */
+html.game-is-playing.game-touch-ui .toast-stack { bottom: auto; top: calc(var(--hud-h, 44px) + 16px); }
+
+@media (max-width: 520px) {
+  .game-hud { gap: 8px; padding: 5px 8px; }
+  .game-btn.px-btn { padding-inline: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-ui:not(.is-playing) .game-btn--play { animation: none; }
+  .game-hint { transition: none; }
+}
+@media print { .game-stage, .game-fg, .game-ui { display: none !important; } }

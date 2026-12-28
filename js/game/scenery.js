@@ -154,7 +154,7 @@ function buildMountains() {
   return { c, H, terms };
 }
 
-function binaryTree(x, bx, by, scale = 1, colors = ['#7CF2C4', '#FF4F9A', '#B79CFF']) {
+export function binaryTree(x, bx, by, scale = 1, colors = ['#7CF2C4', '#FF4F9A', '#B79CFF']) {
   // an (upward-growing) binary tree: a trunk and three levels of round nodes
   const ink = '#6A3A72';
   x.fillStyle = ink; x.fillRect(bx, by - 8 * scale, 1, 8 * scale);

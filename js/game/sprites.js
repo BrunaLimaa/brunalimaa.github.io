@@ -254,3 +254,80 @@ export function getSprites() {
   cache = { player, mobs, coin, heart, heartEmpty, glyphs, glyphsInk };
   return cache;
 }
+
+/* ---------------------------------------------------------------- tiles (16x16) */
+const BRICK = [ // from assets/brick.svg
+  'abbbbbbbbbbbbbba',
+  'abccccccccccccca',
+  'abccccccccccccca',
+  'abccccccccccccca',
+  'abccccccccccccca',
+  'abccccccccccccca',
+  'adddddddddddddda',
+  'aaaaaaaaaaaaaaaa',
+  'bbbbbbbbabbbbbbb',
+  'cccccccdabcccccc',
+  'cccccccdabcccccc',
+  'cccccccdabcccccc',
+  'cccccccdabcccccc',
+  'cccccccdabcccccc',
+  'ddddddddaddddddd',
+  'aaaaaaaaaaaaaaaa',
+];
+const BRICK_PAL = { a: '#9C1458', b: '#FF8CC0', c: '#FF4F9A', d: '#E0357F', W: '#FFF6FB', w: '#FFFFFF', i: '#FFA6D2', s: '#E3B8EA', y: '#FFD84D', t: '#7CF2C4', v: '#B79CFF' };
+const FROSTING = [ // from assets/frosting.svg (+ sprinkles)
+  'WWWWWWWWWWWWWWWW',
+  'WWWyWWWWWWWWtWWW',
+  'WwwWWWWWWWwwWWvW',
+  'WWWWWWtWWWWWWWWW',
+  'iWWWiiWWWWWiWWWi',
+  '.iWi..iWWi..iWi.',
+  '..i....ii....i..',
+];
+const ENGRAVE = ['..d..dd..', '.d...d.d.', 'd...d...d', '.d.d...d.', '..dd..d..']; // tiny "</>"
+
+function tileCanvas(draw) { const c = document.createElement('canvas'); c.width = 16; c.height = 16; draw(c.getContext('2d')); return c; }
+const paintRows = (x, rows, pal, ox = 0, oy = 0) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.' && pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(ox + i, oy + j, 1, 1); } }));
+
+let tilesCache = null;
+/** Ground / platform / block tiles. */
+export function getTiles() {
+  if (tilesCache) return tilesCache;
+  const brick = tileCanvas((x) => paintRows(x, BRICK, BRICK_PAL));
+  const brickCode = tileCanvas((x) => { paintRows(x, BRICK, BRICK_PAL); paintRows(x, ENGRAVE.map((r) => r.slice(0, 7)), BRICK_PAL, 4, 9); });
+  const frost = tileCanvas((x) => { paintRows(x, BRICK, BRICK_PAL); x.clearRect(0, 0, 16, 7); paintRows(x, FROSTING, BRICK_PAL); });
+  const frostCode = tileCanvas((x) => { x.drawImage(frost, 0, 0); paintRows(x, ENGRAVE.map((r) => r.slice(0, 7)), BRICK_PAL, 4, 9); });
+  const rainbow = tileCanvas((x) => {
+    const cols = ['#FF4F9A', '#FF9F5A', '#FFD84D', '#7CF2C4', '#7FD1FF', '#B79CFF'];
+    x.fillStyle = '#3A1240'; x.fillRect(0, 0, 16, 1); x.fillRect(0, 7, 16, 1);
+    cols.forEach((c, i) => { x.fillStyle = c; x.fillRect(0, 1 + i, 16, 1); });
+    x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(2, 1, 3, 1); x.fillRect(10, 1, 2, 1);
+  });
+  const KIND = { code: ['#FF4F9A', '#FF8CC0', '#C2185B'], brace: ['#9479EA', '#C9B8FF', '#6B4FD8'], heart: ['#22B585', '#7CF2C4', '#0E7A55'] };
+  const S = getSprites();
+  const block = (kind) => tileCanvas((x) => {
+    const [body, light, dark] = KIND[kind];
+    x.fillStyle = '#3A1240'; x.fillRect(0, 0, 16, 16);
+    // editor-window title bar with three dots
+    x.fillStyle = '#6A3A72'; x.fillRect(1, 1, 14, 3);
+    x.fillStyle = '#FF8CC0'; x.fillRect(2, 2, 1, 1); x.fillStyle = '#FFD84D'; x.fillRect(4, 2, 1, 1); x.fillStyle = '#7CF2C4'; x.fillRect(6, 2, 1, 1);
+    x.fillStyle = body; x.fillRect(1, 4, 14, 11);
+    x.fillStyle = light; x.fillRect(1, 4, 14, 1); x.fillRect(1, 4, 1, 11);
+    x.fillStyle = dark; x.fillRect(1, 14, 14, 1); x.fillRect(14, 5, 1, 10);
+    const g = S.glyphs[kind], gi = S.glyphsInk[kind];
+    const gx = Math.floor((16 - g.width) / 2), gy = 4 + Math.floor((10 - g.height) / 2) + (kind === 'heart' ? 0 : 1);
+    x.globalAlpha = 0.45; x.drawImage(gi, gx + 1, gy + 1); x.globalAlpha = 1; x.drawImage(g, gx, gy);
+  });
+  const used = tileCanvas((x) => {
+    x.fillStyle = '#8A5E8E'; x.fillRect(0, 0, 16, 16);
+    x.fillStyle = '#B9A3C0'; x.fillRect(1, 1, 14, 3);
+    x.fillStyle = '#E7D3EC'; x.fillRect(1, 4, 14, 11);
+    x.fillStyle = '#F6ECF8'; x.fillRect(1, 4, 14, 1); x.fillRect(1, 4, 1, 11);
+    x.fillStyle = '#C8AFCF'; x.fillRect(1, 14, 14, 1); x.fillRect(14, 5, 1, 10);
+    // "//" — commented out
+    x.fillStyle = '#B9A3C0';
+    for (let i = 0; i < 5; i++) { x.fillRect(5 + Math.floor(i / 2) + 0, 11 - i, 1, 1); x.fillRect(9 + Math.floor(i / 2), 11 - i, 1, 1); }
+  });
+  tilesCache = { brick, brickCode, frost, frostCode, rainbow, block: { code: block('code'), brace: block('brace'), heart: block('heart') }, used };
+  return tilesCache;
+}

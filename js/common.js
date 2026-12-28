@@ -2,7 +2,7 @@
  * common.js — shared runtime for every page of the site (ES module, no deps).
  *
  * Usage (in any page):
- *   <body data-page="about" data-world="1-1">
+ *   <body data-page="about" data-world="HOME">
  *   <script type="module">
  *     import { initCommon, addCoins } from './js/common.js';
  *     initCommon();               // injects sky, HUD, nav, footer, FX layers
@@ -259,7 +259,8 @@ function tone({ f, to, t = 0, d = 0.1, type = 'square', v = 0.5 }) {
 
 const SOUNDS = {
   // sparkly three-note rise (triangle) — our "coin"
-  coin:    () => { tone({ f: 1046, d: 0.06, type: 'triangle' }); tone({ f: 1397, t: 0.05, d: 0.06, type: 'triangle' }); tone({ f: 2093, t: 0.1, d: 0.16, type: 'triangle', v: 0.4 }); },
+  // original 'sparkle ting': a quick pitch-bent chirp plus two soft major-third glints (E6 → G#6)
+  coin:    () => { tone({ f: 1200, to: 2400, d: 0.09, type: 'triangle', v: 0.45 }); tone({ f: 1319, t: 0.07, d: 0.05, type: 'sine', v: 0.3 }); tone({ f: 1661, t: 0.11, d: 0.09, type: 'sine', v: 0.25 }); },
   // springy upward sweep
   jump:    () => tone({ f: 260, to: 820, d: 0.18, type: 'square', v: 0.3 }),
   // cheerful arpeggio + held chord
@@ -469,26 +470,25 @@ function headerMarkup(page, world) {
   return `
     <div class="hud on-dark" aria-label="Game status">
       <div class="hud__group hud__player">
-        <div class="hud__stat"><span class="hud__label">PLAYER</span><span class="hud__value">BRUNA</span></div>
-      </div>
-      <div class="hud__group hud__xp-wrap">
+        <i class="sprite sprite-heart hud__heart" aria-hidden="true"></i>
         <div class="hud__xp" data-hud="xp">
-          <span class="hud__label"><span data-hud="level">LV 1</span> <span class="hud__label--long">· XP <span data-hud="xptext">0/100</span></span></span>
+          <span class="hud__label"><span class="hud__name">BRUNA</span> <span data-hud="level">LV 1</span> <span class="hud__label--long">· XP <span data-hud="xptext">0/100</span></span></span>
           <div class="xp-bar" role="progressbar" aria-label="Experience to next level" aria-valuemin="0" aria-valuemax="${XP_PER_LEVEL}" aria-valuenow="0">
             <div class="xp-bar__fill"></div>
           </div>
         </div>
       </div>
+      <div class="hud__group hud__world">
+        <span class="hud__stage"><span class="sr-only">Stage: </span>${escapeHTML(world)}</span>
+      </div>
       <div class="hud__group">
-        <div class="hud__stat hud__coins" data-hud="coins" aria-label="Coins">
-          <i class="sprite sprite-coin spin" aria-hidden="true"></i><span class="hud__value">×<span data-hud="coincount">000</span></span>
+        <div class="hud__coins" data-hud="coins" aria-label="Coins">
+          <i class="sprite sprite-coin spin" aria-hidden="true"></i><span class="hud__value" data-hud="coincount">0</span>
         </div>
       </div>
-      <div class="hud__group hud__world">
-        <div class="hud__stat"><span class="hud__label">WORLD</span><span class="hud__value">${escapeHTML(world)}</span></div>
-      </div>
       <div class="hud__group hud__time">
-        <div class="hud__stat"><span class="hud__label">TIME</span><time class="hud__value" data-hud="clock">--:--</time></div>
+        <svg class="hud__clock" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h4v1H2zM1 1h1v1H1zM6 1h1v1H6zM0 2h1v4H0zM7 2h1v4H7zM1 6h1v1H1zM6 6h1v1H6zM2 7h4v1H2zM4 2h1v2H4zM4 4h2v1H4z"/></svg>
+        <span class="sr-only">Local time </span><time class="hud__value" data-hud="clock">--:--</time>
       </div>
     </div>
     <nav class="top-nav" aria-label="Main">
@@ -537,7 +537,7 @@ function updateSoundToggle() {
 let prevHud = null;
 function renderHud(state = getState()) {
   const q = (s) => document.querySelector(`[data-hud="${s}"]`);
-  const cc = q('coincount'); if (cc) cc.textContent = String(state.coins).padStart(3, '0');
+  const cc = q('coincount'); if (cc) cc.textContent = String(state.coins);
   const lv = q('level'); if (lv) lv.textContent = `LV ${state.level}`;
   const xt = q('xptext'); if (xt) xt.textContent = `${state.xpInLevel}/${XP_PER_LEVEL}`;
   const bar = document.querySelector('.hud .xp-bar');
@@ -570,7 +570,7 @@ let initialised = false;
  * Initialise the shared chrome. Safe to call once per page.
  * @param {{page?:string, world?:string, dailyXP?:number|false}} [opts]
  *   page  — 'about' | 'agenda' | '404' (defaults to <body data-page>)
- *   world — HUD "WORLD" label (defaults to <body data-world> or '1-1')
+ *   world — HUD stage name chip (defaults to <body data-world> or 'HOME')
  *   dailyXP — XP granted once per day per page (default 10, false to disable)
  */
 export function initCommon(opts = {}) {
@@ -578,7 +578,7 @@ export function initCommon(opts = {}) {
   initialised = true;
   const body = document.body;
   const page = opts.page || body.dataset.page || '';
-  const world = opts.world || body.dataset.world || '1-1';
+  const world = opts.world || body.dataset.world || 'HOME';
 
   // skip link
   if (!document.querySelector('.skip-link')) {

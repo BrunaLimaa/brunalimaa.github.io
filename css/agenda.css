@@ -1,4 +1,4 @@
-/* Agenda page (agenda.html) — builds on theme.css. WORLD 2-1 "Quest board". */
+/* Agenda page (agenda.html) — builds on theme.css. "QUESTS" stage. */
 
 /* ---------- HERO ---------- */
 .agenda-hero { padding: var(--space-6) 0 0; }
@@ -40,12 +40,14 @@ kbd {
 /* ---------- LAYOUT ---------- */
 .agenda-section { padding-top: var(--space-5); }
 .agenda { display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
-.agenda__side { position: sticky; top: calc(var(--hud-h) + var(--nav-h) + 24px); max-height: calc(100vh - var(--hud-h) - var(--nav-h) - 36px); overflow: auto; padding: 6px 12px 12px 6px; margin: -6px -12px 0 -6px; scrollbar-width: thin; }
+/* the sidebar scrolls with the page (no inner scroller), so every panel — incl. SAVE FILE — is reachable */
+.agenda__side { position: static; padding: 6px 12px 12px 6px; margin: -6px -12px 0 -6px; }
 .side-toggle { display: none; }
 .side-panels { display: grid; gap: var(--space-4); }
 .side-card { padding: var(--space-4); }
 .side-card__title { font-family: var(--font-pixel); font-size: var(--fs-pixel-sm); margin-bottom: var(--space-3); letter-spacing: .06em; }
 .side-card__title label { cursor: pointer; }
+summary.side-card__title { padding-block: 5px; cursor: pointer; }
 .agenda__main { min-width: 0; }
 
 /* ---------- MINI MONTH ---------- */
@@ -152,7 +154,7 @@ kbd {
 .ev__time { font-variant-numeric: tabular-nums; flex: none; }
 .ev__check {
   appearance: none; border: 0; flex: none; cursor: pointer; padding: 0;
-  width: 26px; display: grid; place-items: center; background: transparent;
+  width: 26px; min-width: 24px; min-height: 24px; display: grid; place-items: center; background: transparent;
 }
 .ev__check span {
   width: 14px; height: 14px; background: var(--white);
@@ -207,11 +209,17 @@ body.is-dragging-quest, body.is-dragging-quest * { cursor: grabbing !important; 
 .mcell__num:focus-visible { outline-offset: 1px; outline-width: 3px; }
 .mcell__today { font-family: var(--font-pixel); font-size: .45rem; color: var(--rose-deep); letter-spacing: .06em; padding-right: 2px; }
 .mcell__events { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 2px; container-type: inline-size; }
-@container (max-width: 150px) { .ev--chip .ev__time { display: none; } }
-.ev--chip .ev__check { width: 22px; }
+@container (max-width: 132px) { .ev--chip .ev__time { display: none; } }
+.ev--chip .ev__check { width: 26px; }
 .ev--chip .ev__check span { width: 12px; height: 12px; }
-.ev--chip .ev__open { padding-left: 2px; font-size: .95rem; }
+.ev--chip .ev__open { padding-left: 2px; font-size: 1rem; min-height: 26px; }
 .ev--chip .ev__time { font-size: .9rem; opacity: .85; }
+/* Month chips: no inline checkbox (complete from the quest window) so the title gets the room;
+   titles wrap to 2 lines, the start time is a small prefix only when the cell is wide enough. */
+.mcell .ev--chip .ev__open { padding-left: 8px; display: block; }
+.mcell .ev--chip .ev__title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: normal; overflow-wrap: break-word; line-height: 1.15; }
+.mcell .ev--chip .ev__time { float: left; margin-right: 5px; line-height: 1.3; }
+.mcell .ev--chip.is-done .ev__open::before { content: "\2713"; float: right; margin-left: 3px; font-weight: 700; color: var(--mint-deep); }
 .mcell__more {
   appearance: none; border: 0; cursor: pointer; align-self: flex-start;
   font-family: var(--font-pixel); font-size: .5rem; padding: 6px 6px 5px; margin: 1px 0 0 2px;
@@ -271,22 +279,32 @@ body.is-dragging-quest, body.is-dragging-quest * { cursor: grabbing !important; 
 .ev--block {
   container-type: size; container-name: block;
   position: absolute; z-index: 2;
-  left: calc(var(--col) / var(--cols) * (100% - 6px) + 3px);
-  width: calc((100% - 6px) / var(--cols) - 3px);
+  /* Overlaps: split the column evenly while each slice stays >= --ev-min wide; when the column is too
+     narrow, cascade instead (Google-Calendar style): later quests are offset by --step and drawn on top. */
+  --ev-min: 112px;
+  --span: calc(100% - 6px);
+  --step: min(calc(var(--span) / var(--cols)), max(12px, calc((var(--span) - var(--ev-min)) / var(--cm1, 1))));
+  left: calc(3px + var(--col) * var(--step));
+  width: max(calc(var(--span) / var(--cols) - 3px), calc(min(var(--ev-min), var(--span) - var(--col) * var(--step)) - 3px));
+  z-index: calc(2 + var(--col));
+  min-height: 26px;
   flex-direction: column; overflow: hidden;
 }
 .ev--block .ev__open { flex-direction: column; gap: 1px; padding: 3px 26px 3px 8px; align-items: stretch; height: 100%; overflow: hidden; }
 .ev--block .ev__open > * { flex-shrink: 0; }
-.ev--block .ev__title { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.ev--block .ev__title { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: normal; overflow-wrap: normal; hyphens: manual; font-size: 1rem; line-height: 1.15; }
 .ev--block .ev__title .cat-icon { display: inline-block; vertical-align: -1px; margin-right: 4px; }
 .ev--block .ev__time { font-size: .9rem; }
 .ev--block .ev__loc { font-size: .9rem; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev--block .ev__check { position: absolute; top: 0; right: 0; width: 26px; height: 26px; }
 .ev--block.is-short .ev__open { flex-direction: row; align-items: center; gap: 6px; padding-top: 1px; padding-bottom: 1px; }
-.ev--block.is-short .ev__title { -webkit-line-clamp: 1; flex: 0 1 auto; min-width: 0; word-break: break-all; }
+.ev--block.is-short .ev__title { -webkit-line-clamp: 1; flex: 1 1 auto; min-width: 0; display: block; white-space: nowrap; text-overflow: ellipsis; }
+.ev--block.is-short .ev__open { padding-right: 28px; }
+.ev--block.is-short .ev__check { height: 100%; min-height: 24px; }
 .ev--block.is-short .ev__time { font-size: .85rem; opacity: .85; }
 @container block (max-width: 150px) {
-  .ev--block.is-short .ev__time { display: none; }
+  .ev--block.is-short .ev__time, .ev--block.is-short .ev__title .cat-icon { display: none; }
+  .ev--block.is-short .ev__open { padding-left: 6px; }
 }
 @container block (max-width: 84px) {
   .ev__open { padding: 24px 4px 2px 6px !important; }
@@ -299,8 +317,8 @@ body.is-dragging-quest, body.is-dragging-quest * { cursor: grabbing !important; 
   .ev__title { -webkit-line-clamp: 1 !important; }
   .ev__check { display: none; }
 }
-.ev--block:hover { z-index: 3; }
-.ev--block:focus-within { z-index: 4; }
+.ev--block:hover { z-index: 30; }
+.ev--block:focus-within { z-index: 31; }
 
 .now-line { position: absolute; left: 0; right: 0; height: 3px; background: var(--hot); z-index: 5; pointer-events: none; box-shadow: 0 1px 0 var(--white); }
 .now-line i { position: absolute; left: -2px; top: -6px; width: 15px; height: 14px; background: url("../assets/heart.svg") center / contain no-repeat; }
@@ -387,6 +405,18 @@ fieldset.px-field legend { margin-bottom: 8px; }
   .agenda-hero__blocks { flex: none; }
 }
 @media (max-width: 760px) {
+  /* compact hero so the calendar shows up early on phones/tablets (text stays available to screen readers) */
+  .section.agenda-hero { padding-top: var(--space-4); }
+  .agenda-hero__title { margin-bottom: var(--space-2); }
+  .agenda-hero__lead, .privacy-note__more, .welcome__more, .side-toggle__more {
+    position: absolute !important; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .agenda-hero__aside { gap: var(--space-3); }
+  .agenda-hero__blocks .bonus-block { --size: 40px; }
+  .privacy-note { padding: var(--space-2) var(--space-3); font-size: var(--fs-small); }
+  .welcome { padding: var(--space-5) var(--space-3) var(--space-3); margin-bottom: var(--space-4); gap: var(--space-2); }
+  .welcome__body .sprite-star { display: none; }
+  .agenda-section { padding-top: var(--space-3); }
   .mcell { min-height: 96px; }
   .ev--chip .ev__time { display: none; }
   .toolbar__right { flex-direction: column-reverse; align-items: stretch; }
@@ -401,8 +431,8 @@ fieldset.px-field legend { margin-bottom: 8px; }
   .section.agenda-hero { padding-top: var(--space-5); }
   .privacy-note { gap: var(--space-3); padding: var(--space-3); }
   .privacy-note__icon { width: 22px; height: 22px; }
-  .agenda-hero__blocks .bonus-block { --size: 44px; }
-  .agenda-hero__aside { flex-direction: column-reverse; align-items: stretch; }
+  .agenda-hero__blocks .bonus-block { --size: 36px; }
+  .agenda-hero__aside { flex-direction: row-reverse; align-items: center; }
   .agenda-hero__blocks { justify-content: center; }
   .toolbar { padding: var(--space-3); gap: var(--space-2); }
   .toolbar__nav .px-btn { margin-right: 4px; }
