@@ -18,6 +18,7 @@
   --rose: #FF4F9A;
   --hot: #FF2E88;
   --rose-deep: #C2185B;     /* text-safe pink on cream (AA) */
+  --pink-ui: #C2185B;       /* fill behind white pixel text: 5.9:1 with white (AA). --hot stays for accents */
   --bubble: #FFA6D2;
   --lav: #B79CFF;
   --lav-deep: #6B4FD8;      /* text-safe lavender on cream (AA) */
@@ -238,7 +239,7 @@ small, .text-small { font-size: var(--fs-small); }
 .px-panel__tab {
   position: absolute; top: -18px; left: 16px;
   font-family: var(--font-pixel); font-size: var(--fs-pixel-sm);
-  background: var(--hot); color: var(--white);
+  background: var(--pink-ui); color: var(--white);
   padding: 7px 10px 6px;
   box-shadow: 0 -4px 0 0 var(--ink), 0 4px 0 0 var(--ink), -4px 0 0 0 var(--ink), 4px 0 0 0 var(--ink);
   text-shadow: 2px 2px 0 var(--ink);
@@ -263,7 +264,7 @@ small, .text-small { font-size: var(--fs-small); }
 
 /* 7. BUTTONS ------------------------------------------------------------- */
 .px-btn {
-  --btn-bg: var(--hot);
+  --btn-bg: var(--pink-ui);
   --btn-fg: var(--white);
   --btn-depth: 6px;
   --drop: 0 calc(var(--bw) + var(--btn-depth)) 0 0 var(--ink);
@@ -289,14 +290,14 @@ small, .text-small { font-size: var(--fs-small); }
 .px-btn[disabled], .px-btn[aria-disabled="true"] { filter: grayscale(.7) opacity(.6); cursor: not-allowed; transform: none; }
 .px-btn > img, .px-btn > svg { width: 18px; height: 18px; flex: none; }
 
-.px-btn--rose  { --btn-bg: var(--rose); }
+.px-btn--rose  { --btn-bg: var(--rose); --btn-fg: var(--ink); text-shadow: 2px 2px 0 rgba(255,255,255,.5); }
 .px-btn--gold  { --btn-bg: var(--gold); --btn-fg: var(--ink); text-shadow: 2px 2px 0 rgba(255,255,255,.6); }
 .px-btn--mint  { --btn-bg: var(--mint); --btn-fg: var(--ink); text-shadow: 2px 2px 0 rgba(255,255,255,.6); }
 .px-btn--lav   { --btn-bg: var(--lav); --btn-fg: var(--ink); text-shadow: 2px 2px 0 rgba(255,255,255,.55); }
 .px-btn--sky   { --btn-bg: var(--skyblue); --btn-fg: var(--ink); text-shadow: 2px 2px 0 rgba(255,255,255,.6); }
 .px-btn--cream { --btn-bg: var(--cream); --btn-fg: var(--ink); text-shadow: none; }
 .px-btn--dark  { --btn-bg: var(--plum); --btn-fg: var(--cream); }
-.px-btn--danger{ --btn-bg: #E5304B; }
+.px-btn--danger{ --btn-bg: #C8102E; }
 .px-btn--ghost { --btn-bg: transparent; --btn-fg: var(--ink); --btn-depth: 0px; --inset: inset 0 0 0 0 transparent; text-shadow: none; }
 .px-btn--sm { min-height: 36px; padding: 8px 12px 7px; font-size: var(--fs-pixel-sm); --btn-depth: 4px; }
 .px-btn--lg { min-height: 60px; padding: 18px 28px 16px; font-size: var(--fs-pixel-lg); --btn-depth: 8px; }
@@ -409,7 +410,7 @@ input[type="date"].px-input, input[type="time"].px-input { font-family: var(--fo
 .top-nav__link img { width: 14px; height: 14px; }
 .top-nav__link:hover { background: rgba(255, 166, 210, .45); color: var(--ink); }
 .top-nav__link[aria-current="page"] {
-  background: var(--hot); color: var(--white); text-shadow: 2px 2px 0 var(--ink);
+  background: var(--pink-ui); color: var(--white); text-shadow: 2px 2px 0 var(--ink);
   box-shadow: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink);
   margin: 0 3px;
 }

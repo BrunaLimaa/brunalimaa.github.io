@@ -275,7 +275,7 @@ export function parsePayload(data) {
   if (Array.isArray(data)) list = data;
   else if (data && typeof data === 'object' && Array.isArray(data.events)) list = data.events;
   if (!list) return { events: [], skipped: 0, valid: false };
-  const seen = new Set(); const events = []; let skipped = 0;
+  const seen = new Set(); const events = []; let skipped = Math.max(0, list.length - 5000);
   for (const raw of list.slice(0, 5000)) {
     const ev = normalizeEvent(raw);
     if (!ev) { skipped += 1; continue; }
@@ -285,12 +285,41 @@ export function parsePayload(data) {
   return { events, skipped, valid: true };
 }
 
-/** Shift an event (series) by n days, keeping its completion marks aligned. Returns a new event. */
+/**
+ * Map an occurrence date of `ev` to the matching occurrence after shifting the series by n days.
+ * Daily/weekly/one-off: plain n-day shift. Monthly: same occurrence index (months since start) on the
+ * shifted start's day-of-month; returns null when that month has no such day (the mark is orphaned).
+ */
+export function shiftOccDate(ev, key, n) {
+  if (!n) return key;
+  if (ev.repeat !== 'monthly') return addDays(key, n);
+  const [sy, sm] = ev.date.split('-').map(Number);
+  const [ky, km] = key.split('-').map(Number);
+  const idx = (ky - sy) * 12 + (km - sm);
+  const ns = addDays(ev.date, n);
+  const [ny, nm, nd] = ns.split('-').map(Number);
+  let m = nm - 1 + idx; const y = ny + Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+  if (nd > daysInMonth(y, m)) return null;
+  const out = `${y}-${pad(m + 1)}-${pad(nd)}`;
+  if (out < ns || (ev.repeatUntil && out > addDays(ev.repeatUntil, n))) return null;
+  return out;
+}
+
+/**
+ * Shift an event (series) by n days, keeping its completion marks aligned with occurrences.
+ * Returns a new event; marks that no longer land on an occurrence are listed in `dropped` (old keys).
+ */
 export function shiftEvent(ev, n) {
   if (!n) return { ...ev, completed: { ...ev.completed } };
   const completed = {};
-  for (const k of Object.keys(ev.completed || {})) completed[addDays(k, n)] = true;
-  return { ...ev, date: addDays(ev.date, n), repeatUntil: ev.repeatUntil ? addDays(ev.repeatUntil, n) : '', completed };
+  const dropped = [];
+  for (const k of Object.keys(ev.completed || {})) {
+    const nk = shiftOccDate(ev, k, n);
+    if (nk) completed[nk] = true; else dropped.push(k);
+  }
+  const out = { ...ev, date: addDays(ev.date, n), repeatUntil: ev.repeatUntil ? addDays(ev.repeatUntil, n) : '', completed };
+  Object.defineProperty(out, 'dropped', { value: dropped, enumerable: false });
+  return out;
 }
 
 /* ------------------------------------------------------------------ */

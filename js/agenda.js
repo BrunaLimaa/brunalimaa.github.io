@@ -5,7 +5,7 @@ import {
 import {
   CATEGORIES, CATEGORY_IDS, todayKey, addDays, addMonths, diffDays, startOfWeek, weekDays, startOfMonth,
   fmtLong, fmtShort, fmtMonth, fmtRange, toMin, fromMin, isDone, occKey, occurrenceDates, validateEvent,
-  normalizeEvent, parsePayload, shiftEvent, toICS, matchesQuery, computeStreak, progress, uid, DATA_VERSION,
+  normalizeEvent, parsePayload, shiftEvent, shiftOccDate, toICS, matchesQuery, computeStreak, progress, uid, DATA_VERSION,
 } from './agenda/core.js';
 import { load, save } from './agenda/store.js';
 import {
@@ -221,21 +221,36 @@ function toggleOccurrence(id, date, origin) {
 /* ------------------------------------------------------------------ */
 /* Moving quests (drag & drop)                                         */
 /* ------------------------------------------------------------------ */
-function shiftRewards(id, n) {
+/** Move the reward ledger of a series along with shiftEvent(); orphaned marks are revoked. */
+function shiftRewards(ev, n) {
   if (!n) return;
+  const id = ev.id;
   const moved = {};
+  let revoked = 0;
   for (const [k, v] of Object.entries(data.rewards)) {
-    const [eid, d] = k.split('@');
-    if (eid === id) { moved[occKey(id, addDays(d, n))] = v; delete data.rewards[k]; }
+    const at = k.lastIndexOf('@');
+    if (k.slice(0, at) !== id) continue;
+    delete data.rewards[k];
+    const nk = shiftOccDate(ev, k.slice(at + 1), n);
+    if (nk) moved[occKey(id, nk)] = v; else revoked += 1;
   }
   Object.assign(data.rewards, moved);
+  if (revoked) {
+    addCoins(-REWARD.coins * revoked, null, { sound: false });
+    removeXP(REWARD.xp * revoked, null, { silent: true });
+  }
+}
+function noteDropped(next) {
+  const n = next.dropped ? next.dropped.length : 0;
+  if (n) toast(`${n} completion mark${n === 1 ? '' : 's'} no longer matched a date in this monthly series and ${n === 1 ? 'was' : 'were'} cleared.`, { title: 'HEADS UP', variant: 'info', icon: 'heart' });
 }
 function replaceEvent(id, next) { const i = data.events.findIndex((e) => e.id === id); if (i >= 0) data.events[i] = next; }
 
 function moveDay(id, fromDate, toDate) {
   const ev = getEvent(id); if (!ev) return;
   const n = diffDays(fromDate, toDate);
-  replaceEvent(id, shiftEvent(ev, n)); shiftRewards(id, n);
+  const next = shiftEvent(ev, n);
+  replaceEvent(id, next); shiftRewards(ev, n); noteDropped(next);
   persist();
   render({ focus: `ev:${occKey(id, toDate)}` });
   playSound('jump');
@@ -250,7 +265,7 @@ function moveTime(id, fromDate, toDate, startMin) {
   next.start = fromMin(startMin);
   next.end = fromMin(Math.min(startMin + dur, 1439));
   if (toMin(next.end) <= toMin(next.start)) next.end = fromMin(toMin(next.start) + 1);
-  replaceEvent(id, next); shiftRewards(id, n);
+  replaceEvent(id, next); shiftRewards(ev, n); noteDropped(next);
   persist();
   render({ focus: `ev:${occKey(id, toDate)}` });
   playSound('jump');
@@ -358,7 +373,7 @@ function submitEditor(e) {
   if (id) {
     const old = getEvent(id); if (!old) return;
     const n = diffDays(old.date, v.date);
-    const shifted = shiftEvent(old, n); shiftRewards(id, n);
+    const shifted = shiftEvent(old, n); shiftRewards(old, n); noteDropped(shifted);
     const next = normalizeEvent({ ...shifted, ...v, id, completed: shifted.completed, sample: old.sample });
     if (old.sample && (old.title !== v.title || old.notes !== v.notes)) delete next.sample; // it's yours now
     replaceEvent(id, next);
@@ -514,22 +529,39 @@ async function importJSON(file) {
     announce('Import failed.');
     return;
   }
+  // Merge never overwrites: identical copies are skipped, same-id-but-different quests are added as new copies.
+  const byId = new Map(data.events.map((e) => [e.id, e]));
+  const sameQuest = (a, b) => JSON.stringify({ ...a, sample: !!a.sample }) === JSON.stringify({ ...b, sample: !!b.sample });
+  let dupes = 0, copies = 0;
+  for (const e of res.events) { const cur = byId.get(e.id); if (cur) { if (sameQuest(normalizeEvent(cur) || cur, e)) dupes += 1; else copies += 1; } }
+  const fresh = res.events.length - dupes;
+  const mergeNote = dupes || copies
+    ? ` Merging keeps all your current quests${dupes ? `; ${dupes} already exist${dupes === 1 ? 's' : ''} and will be skipped` : ''}${copies ? `; ${copies} share${copies === 1 ? 's' : ''} an id with one of yours but differ${copies === 1 ? 's' : ''}, so ${copies === 1 ? 'it' : 'they'} will be added as ${copies === 1 ? 'a copy' : 'copies'}` : ''}.`
+    : '';
   const choice = await choose({
     title: 'IMPORT QUESTS',
-    message: `Found ${res.events.length} quest${res.events.length === 1 ? '' : 's'}${res.skipped ? ` (${res.skipped} invalid skipped)` : ''}. Merge them with your current ${data.events.length}, or replace everything?`,
+    message: `Found ${res.events.length} quest${res.events.length === 1 ? '' : 's'}${res.skipped ? ` (${res.skipped} invalid skipped)` : ''}. Add them to your current ${data.events.length}, or replace everything?${mergeNote}`,
     choices: [{ label: 'CANCEL', value: null, variant: 'cream' }, { label: 'REPLACE ALL', value: 'replace', variant: 'danger' }, { label: 'MERGE', value: 'merge', variant: 'mint' }],
   });
   if (!choice) return;
+  let count = res.events.length;
   if (choice === 'replace') data.events = res.events;
   else {
-    const byId = new Map(data.events.map((e) => [e.id, e]));
-    res.events.forEach((e) => byId.set(e.id, e));
-    data.events = [...byId.values()];
+    const added = [];
+    for (const e of res.events) {
+      const cur = byId.get(e.id);
+      if (!cur) { byId.set(e.id, e); added.push(e); continue; }
+      if (sameQuest(normalizeEvent(cur) || cur, e)) continue;
+      const copy = { ...e, id: uid() };
+      byId.set(copy.id, copy); added.push(copy);
+    }
+    data.events = [...data.events, ...added];
+    count = fresh;
   }
   persist(); render();
   playSound('powerup');
-  toast(`${res.events.length} quests ${choice === 'replace' ? 'loaded' : 'merged'}.`, { title: 'IMPORTED!', variant: 'success', icon: 'star' });
-  announce(`Imported ${res.events.length} quests.`);
+  toast(`${count} quest${count === 1 ? '' : 's'} ${choice === 'replace' ? 'loaded' : 'merged'}.`, { title: 'IMPORTED!', variant: 'success', icon: 'star' });
+  announce(`Imported ${count} quests.`);
 }
 
 /* ------------------------------------------------------------------ */
@@ -653,9 +685,11 @@ document.addEventListener('keydown', (e) => {
     if ((e.key === 'n' || e.key === 'N')) { e.preventDefault(); return openEditor({ date: d }); }
   }
 
+  // Arrow keys belong to scrollable regions (time grid, overflowing lists) and native widgets when focused.
+  const ownsArrows = t.closest('#tg-scroll, [role="region"][tabindex], [role="listbox"], [role="radiogroup"], [role="tablist"], [role="slider"]');
   switch (e.key) {
-    case 'ArrowLeft': e.preventDefault(); return step(-1);
-    case 'ArrowRight': e.preventDefault(); return step(1);
+    case 'ArrowLeft': if (ownsArrows) return; e.preventDefault(); return step(-1);
+    case 'ArrowRight': if (ownsArrows) return; e.preventDefault(); return step(1);
     case 't': case 'T': return goToday();
     case 'n': case 'N': e.preventDefault(); return openEditor({ date: ui.cursor });
     case 'm': case 'M': return setView('month', { focusView: true });
@@ -692,5 +726,5 @@ window.addEventListener('storage', (e) => {
 /* Boot                                                               */
 /* ------------------------------------------------------------------ */
 render();
-if (loaded.status === 'recovered') toast('Some saved agenda data was unreadable and was skipped (a backup was kept).', { title: 'SAVE DATA', variant: 'error', icon: 'heart', duration: 6000 });
+if (loaded.status === 'recovered') toast(`${loaded.skipped ? `${loaded.skipped} saved quest${loaded.skipped === 1 ? ' was' : 's were'} unreadable and skipped` : 'Saved agenda data was unreadable and was reset'}${loaded.backedUp ? ' (the original was kept in a backup).' : ' (a backup could not be written: storage is full).'}`, { title: 'SAVE DATA', variant: 'error', icon: 'heart', duration: 6000 });
 if (loaded.status === 'new') announce('Welcome! Sample quests were added to get you started.');

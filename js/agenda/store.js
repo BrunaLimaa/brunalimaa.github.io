@@ -46,7 +46,8 @@ function cleanRewards(r, today) {
 }
 
 /**
- * Load agenda data. Returns {data, status:'ok'|'new'|'recovered'}.
+ * Load agenda data. Returns {data, status:'ok'|'new'|'recovered', skipped?, backedUp?}.
+ * Whenever anything is dropped, the raw payload is first copied to "bl.agenda.v1.backup".
  */
 export function load() {
   const raw = readRaw();
@@ -60,14 +61,21 @@ export function load() {
   try { parsed = JSON.parse(raw); } catch { parsed = null; }
   const res = parsePayload(parsed);
   if (!res.valid || !parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    try { localStorage.setItem(`${RAW_KEY}.backup`, raw); } catch { /* ignore */ }
+    let backedUp = false;
+    try { localStorage.setItem(`${RAW_KEY}.backup`, raw); backedUp = true; } catch { /* ignore */ }
     const data = { version: DATA_VERSION, events: [], prefs: { ...DEFAULT_PREFS, welcomeDismissed: true }, rewards: {}, created: { date: today, n: 0 } };
     save(data);
-    return { data, status: 'recovered' };
+    return { data, status: 'recovered', skipped: 0, backedUp };
   }
   const created = parsed.created && parsed.created.date === today && Number.isFinite(parsed.created.n) ? { date: today, n: Math.max(0, parsed.created.n | 0) } : { date: today, n: 0 };
   const data = { version: DATA_VERSION, events: res.events, prefs: cleanPrefs(parsed.prefs), rewards: cleanRewards(parsed.rewards, today), created };
-  return { data, status: res.skipped ? 'recovered' : 'ok' };
+  if (res.skipped) {
+    // Keep the untouched original so the dropped quests can still be recovered by hand.
+    let backedUp = false;
+    try { localStorage.setItem(`${RAW_KEY}.backup`, raw); backedUp = true; } catch { /* quota */ }
+    return { data, status: 'recovered', skipped: res.skipped, backedUp };
+  }
+  return { data, status: 'ok' };
 }
 
 export function save(data) { storage.set(KEY, data); }
