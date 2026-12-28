@@ -24,39 +24,22 @@
           <span class="section-kicker">WORLD 2-1 · QUEST BOARD</span>
           <h1 id="agenda-title" class="agenda-hero__title"><span class="text-outline">MY</span> <span class="text-outline agenda-hero__title--gold">AGENDA</span></h1>
           <p class="agenda-hero__lead">
-            Plan your quests, clear them, collect coins. Every finished quest is
-            <strong>+10 coins</strong> and <strong>+20 XP</strong> — keep a daily streak going!
+            Plan quests, clear them, collect coins! Every finished quest is
+            <strong>+10 coins</strong> and <strong>+20 XP</strong> — keep a daily streak going.
             <!-- EDIT ME: a line about how you like to plan your week -->
           </p>
         </div>
-        <div class="agenda-hero__blocks" aria-label="Bonus blocks">
-          <button type="button" class="bonus-block" data-bonus-block data-coins="2" data-block-id="agenda-hero-1" aria-label="Heart block"></button>
-          <button type="button" class="bonus-block bonus-block--star" data-bonus-block data-coins="3" data-block-id="agenda-hero-2" aria-label="Star block"></button>
-          <button type="button" class="bonus-block" data-bonus-block data-coins="2" data-block-id="agenda-hero-3" aria-label="Heart block"></button>
-        </div>
-      </div>
-
-      <div class="container">
-        <p class="privacy-note" id="privacy-note">
-          <svg class="privacy-note__icon" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h4v1H2zM1 1h1v3H1zM6 1h1v3H6zM0 3h8v5H0z"/><path fill="#FFD84D" d="M3 4h2v2H3z"/></svg>
-          <span><strong>Your agenda is saved only in this browser — nothing is uploaded.</strong>
-          It lives in this device's local storage, so use <em>Export</em> to back it up or move it.</span>
-        </p>
-
-        <div class="welcome px-panel px-panel--gold" id="welcome" hidden>
-          <span class="px-panel__tab">TIP!</span>
-          <div class="welcome__body">
-            <i class="sprite sprite-star float" aria-hidden="true"></i>
-            <p>
-              <strong>Welcome, player!</strong> The quests with a <span class="welcome__dash">dashed outline</span> are
-              <strong>samples</strong> — edit, complete or delete them. Click an empty day or time slot to add a quest,
-              drag quests to move them, and press <kbd>N</kbd> for a new quest or <kbd>?</kbd> for all controls.
-            </p>
+        <div class="agenda-hero__aside">
+          <div class="agenda-hero__blocks" aria-label="Bonus blocks">
+            <button type="button" class="bonus-block" data-bonus-block data-coins="2" data-block-id="agenda-hero-1" aria-label="Heart block"></button>
+            <button type="button" class="bonus-block bonus-block--star" data-bonus-block data-coins="3" data-block-id="agenda-hero-2" aria-label="Star block"></button>
+            <button type="button" class="bonus-block" data-bonus-block data-coins="2" data-block-id="agenda-hero-3" aria-label="Heart block"></button>
           </div>
-          <div class="cluster welcome__actions">
-            <button type="button" class="px-btn px-btn--sm px-btn--cream" data-action="remove-samples">REMOVE SAMPLES</button>
-            <button type="button" class="px-btn px-btn--sm px-btn--dark" data-action="dismiss-welcome">GOT IT!</button>
-          </div>
+          <p class="privacy-note" id="privacy-note">
+            <svg class="privacy-note__icon" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h4v1H2zM1 1h1v3H1zM6 1h1v3H6zM0 3h8v5H0z"/><path fill="#FFD84D" d="M3 4h2v2H3z"/></svg>
+            <span><strong>Your agenda is saved only in this browser — nothing is uploaded.</strong>
+            It stays in this device's local storage; use <em>Export</em> to back it up.</span>
+          </p>
         </div>
       </div>
     </section>
@@ -131,6 +114,22 @@
 
         <!-- ===== Main calendar ===== -->
         <div class="agenda__main">
+          <div class="welcome px-panel px-panel--gold" id="welcome" hidden>
+            <span class="px-panel__tab">TIP!</span>
+            <div class="welcome__body">
+              <i class="sprite sprite-star float" aria-hidden="true"></i>
+              <p>
+                <strong>Welcome, player!</strong> Quests with a <span class="welcome__dash">dashed outline</span> are
+                <strong>samples</strong> — edit, complete or delete them. Click an empty day or time slot to add a quest,
+                drag quests to move them, press <kbd>N</kbd> for a new quest or <kbd>?</kbd> for all controls.
+              </p>
+            </div>
+            <div class="cluster welcome__actions">
+              <button type="button" class="px-btn px-btn--sm px-btn--cream" data-action="remove-samples">REMOVE SAMPLES</button>
+              <button type="button" class="px-btn px-btn--sm px-btn--dark" data-action="dismiss-welcome">GOT IT!</button>
+            </div>
+          </div>
+
           <div class="toolbar px-panel px-panel--flat" role="toolbar" aria-label="Calendar navigation" aria-controls="view">
             <div class="toolbar__nav">
               <button type="button" class="px-btn px-btn--sm px-btn--cream" data-action="today" aria-keyshortcuts="T">TODAY</button>
