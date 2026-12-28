@@ -528,7 +528,7 @@ function updateSoundToggle() {
   document.querySelectorAll('[data-sound-toggle]').forEach((btn) => {
     const on = isSoundOn();
     btn.setAttribute('aria-pressed', String(on));
-    btn.setAttribute('aria-label', on ? 'Sound is on. Turn sound off' : 'Sound is off. Turn sound on');
+    btn.setAttribute('aria-label', on ? 'Sound on — press to turn off' : 'Sound off — press to turn on');
     const txt = btn.querySelector('.sound-toggle__text'); if (txt) txt.textContent = on ? 'SOUND ON' : 'SOUND OFF';
     const waves = btn.querySelector('.sound-toggle__waves'); if (waves) waves.style.display = on ? '' : 'none';
   });

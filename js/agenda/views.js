@@ -27,16 +27,27 @@ const catStyle = (id) => { const c = CAT[id] || CAT.personal; return `--cat:${c.
 const REPEAT_TEXT = { daily: 'repeats every day', weekly: 'repeats every week', monthly: 'repeats every month' };
 export const timeText = (ev) => (ev.allDay ? 'All day' : `${ev.start}–${ev.end}`);
 
-/** Descriptive label for an occurrence button. */
+/** Descriptive label for an occurrence (used for tooltips / tests). */
 export function occLabel(o) {
+  const ev = o.ev;
+  return `${ev.title}, ${ev.allDay ? 'all day' : `${ev.start} to ${ev.end}`}${occExtra(o)}`;
+}
+/**
+ * Screen-reader-only details appended inside an event button, so its accessible name
+ * starts with the visible text (WCAG 2.5.3) and still describes the quest fully.
+ */
+export function occExtra(o, { time = false } = {}) {
   const ev = o.ev; const c = CAT[ev.category] || CAT.personal;
-  const parts = [ev.title, ev.allDay ? 'all day' : `${ev.start} to ${ev.end}`, fmtLong(o.date), c.label];
+  const parts = [];
+  if (time) parts.push(ev.allDay ? 'all day' : `${ev.start} to ${ev.end}`);
+  parts.push(fmtLong(o.date), c.label);
   if (ev.location) parts.push(`at ${ev.location}`);
   if (ev.repeat !== 'none') parts.push(REPEAT_TEXT[ev.repeat]);
   if (o.done) parts.push('completed');
   if (ev.sample) parts.push('sample quest');
-  return `${parts.join(', ')}. Edit quest`;
+  return `, ${parts.join(', ')}. Edit quest`;
 }
+const srExtra = (o, opts) => `<span class="sr-only">${h(occExtra(o, opts))}</span>`;
 
 function checkBtn(o, extra = '') {
   return `<button type="button" class="ev__check${extra}" role="checkbox" aria-checked="${o.done}" data-action="toggle" data-id="${h(o.id)}" data-date="${o.date}" data-fkey="chk:${h(o.key)}" aria-label="${o.done ? 'Completed' : 'Complete'}: ${h(o.ev.title)}, ${fmtShort(o.date)}"><span aria-hidden="true"></span></button>`;
@@ -54,8 +65,8 @@ export function renderMonth(ctx) {
   occ.forEach((o) => byDay.get(o.date)?.push(o));
   const month = cursor.slice(0, 7);
   const dows = Array.from({ length: 7 }, (_, i) => WEEKDAYS[(i + weekStart) % 7]);
-  let html = `<div class="month" role="grid" aria-labelledby="range-title" aria-readonly="true" aria-describedby="month-help">
-    <p class="sr-only" id="month-help">Use arrow keys to move between days. Enter opens the day, N adds a quest on the focused day.</p>
+  let html = `<p class="sr-only" id="month-help">Use arrow keys to move between days. Enter opens the day, N adds a quest on the focused day.</p>
+    <div class="month" role="grid" aria-labelledby="range-title" aria-readonly="true" aria-describedby="month-help">
     <div class="month__head" role="row">${dows.map((d) => `<div class="month__dow" role="columnheader"><abbr title="${d}">${d.slice(0, 3).toUpperCase()}</abbr></div>`).join('')}</div>`;
   for (let r = 0; r < 6; r++) {
     html += '<div class="month__row" role="row">';
@@ -76,8 +87,8 @@ export function renderMonth(ctx) {
         <div class="mcell__events">${shown.map((o) => `
           <div class="${evClasses(o)} ev--chip" style="${catStyle(o.ev.category)}" data-drag="month" data-id="${h(o.id)}" data-date="${o.date}">
             ${checkBtn(o)}
-            <button type="button" class="ev__open" data-action="open" data-id="${h(o.id)}" data-date="${o.date}" data-fkey="ev:${h(o.key)}" aria-label="${h(occLabel(o))}">
-              ${o.ev.allDay ? '' : `<span class="ev__time">${o.ev.start}</span>`}<span class="ev__title">${h(o.ev.title)}</span>
+            <button type="button" class="ev__open" data-action="open" data-id="${h(o.id)}" data-date="${o.date}" data-fkey="ev:${h(o.key)}" title="${h(occLabel(o))}">
+              ${o.ev.allDay ? '' : `<span class="ev__time">${o.ev.start}</span>`}<span class="ev__title">${h(o.ev.title)}</span>${srExtra(o, { time: true })}
             </button>
           </div>`).join('')}
           ${more > 0 ? `<button type="button" class="mcell__more" data-action="day" data-date="${d}" data-fkey="more:${d}" aria-label="${more} more quests on ${fmtLong(d)}. Open day view">+${more} MORE</button>` : ''}
@@ -100,10 +111,9 @@ export function renderTimeGrid(ctx, days) {
   const head = days.map((d) => {
     const dt = parseKey(d); const isToday = d === today;
     return `<div class="tg__dayhead${isToday ? ' is-today' : ''}">
-      <button type="button" class="tg__daybtn" data-action="${single ? 'new-on' : 'day'}" data-date="${d}" data-fkey="dh:${d}"
-        aria-label="${single ? `Add a quest on ${fmtLong(d)}` : `${fmtLong(d)}${isToday ? ', today' : ''}. Open day view`}"${isToday ? ' aria-current="date"' : ''}>
-        <span class="tg__dow">${WEEKDAYS[dt.getDay()].slice(0, 3).toUpperCase()}</span><span class="tg__dnum">${dt.getDate()}</span>
-        ${single ? `<span class="tg__dmonth">${MONTHS[dt.getMonth()].toUpperCase()}</span><span class="tg__plus" aria-hidden="true">+ ADD</span>` : ''}
+      <button type="button" class="tg__daybtn" data-action="${single ? 'new-on' : 'day'}" data-date="${d}" data-fkey="dh:${d}"${isToday ? ' aria-current="date"' : ''}>
+        <span class="tg__dow">${WEEKDAYS[dt.getDay()].slice(0, 3).toUpperCase()}</span> <span class="tg__dnum">${dt.getDate()}</span>
+        ${single ? `<span class="tg__dmonth">${MONTHS[dt.getMonth()].toUpperCase()}</span> <span class="tg__plus">+ ADD</span><span class="sr-only"> a quest on ${fmtLong(d)}</span>` : `<span class="sr-only">, ${fmtLong(d)}${isToday ? ', today' : ''}. Open day view</span>`}
       </button></div>`;
   }).join('');
   const allday = days.map((d) => {
@@ -111,7 +121,7 @@ export function renderTimeGrid(ctx, days) {
     return `<div class="tg__allday" data-date="${d}">${list.map((o) => `
       <div class="${evClasses(o)} ev--chip" style="${catStyle(o.ev.category)}" data-drag="month" data-id="${h(o.id)}" data-date="${o.date}">
         ${checkBtn(o)}
-        <button type="button" class="ev__open" data-action="open" data-id="${h(o.id)}" data-date="${o.date}" data-fkey="ev:${h(o.key)}" aria-label="${h(occLabel(o))}"><span class="ev__title">${h(o.ev.title)}</span></button>
+        <button type="button" class="ev__open" data-action="open" data-id="${h(o.id)}" data-date="${o.date}" data-fkey="ev:${h(o.key)}" title="${h(occLabel(o))}"><span class="ev__title">${h(o.ev.title)}</span>${srExtra(o, { time: true })}</button>
       </div>`).join('')}</div>`;
   }).join('');
   const hours = Array.from({ length: 24 }, (_, i) => `<div class="tg__hour"><span>${String(i).padStart(2, '0')}:00</span></div>`).join('');
@@ -124,10 +134,10 @@ export function renderTimeGrid(ctx, days) {
       const short = o.endMin - o.startMin < 45;
       return `<div class="${evClasses(o)} ev--block${short ? ' is-short' : ''}" style="${catStyle(o.ev.category)};top:${top}px;height:${height}px;--col:${o.col};--cols:${o.cols}"
           data-drag="grid" data-id="${h(o.id)}" data-date="${o.date}" data-start="${o.startMin}" data-end="${o.endMin}">
-        <button type="button" class="ev__open" data-action="open" data-id="${h(o.id)}" data-date="${o.date}" data-fkey="ev:${h(o.key)}" aria-label="${h(occLabel(o))}">
+        <button type="button" class="ev__open" data-action="open" data-id="${h(o.id)}" data-date="${o.date}" data-fkey="ev:${h(o.key)}" title="${h(occLabel(o))}">
           <span class="ev__title">${catIcon(o.ev.category)}${h(o.ev.title)}</span>
           <span class="ev__time">${o.ev.start}–${o.ev.end}</span>
-          ${o.ev.location && !short ? `<span class="ev__loc">${h(o.ev.location)}</span>` : ''}
+          ${o.ev.location && !short ? `<span class="ev__loc">${h(o.ev.location)}</span>` : ''}${srExtra(o)}
         </button>
         ${checkBtn(o)}
       </div>`;
@@ -187,7 +197,7 @@ export function renderList(ctx) {
       <ul class="qlog__items" role="list">${g.items.map((o) => `
         <li class="${evClasses(o)} qitem" style="${catStyle(o.ev.category)}" data-id="${h(o.id)}" data-date="${o.date}">
           ${checkBtn(o, ' ev__check--lg')}
-          <button type="button" class="ev__open qitem__open" data-action="open" data-id="${h(o.id)}" data-date="${o.date}" data-fkey="ev:${h(o.key)}" aria-label="${h(occLabel(o))}">
+          <button type="button" class="ev__open qitem__open" data-action="open" data-id="${h(o.id)}" data-date="${o.date}" data-fkey="ev:${h(o.key)}">
             <span class="qitem__time">${timeText(o.ev)}</span>
             <span class="qitem__main">
               <span class="qitem__title">${h(o.ev.title)}</span>
@@ -197,7 +207,7 @@ export function renderList(ctx) {
                 ${o.ev.repeat !== 'none' ? `<span>↻ ${o.ev.repeat}</span>` : ''}
                 ${o.ev.sample ? '<span class="qitem__sample">SAMPLE</span>' : ''}
               </span>
-            </span>
+            </span>${srExtra(o)}
           </button>
         </li>`).join('')}
       </ul></li>`;
