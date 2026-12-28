@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bruna Lima — Agenda</title>
+  <meta name="description" content="Bruna's pixel-pink quest board: a personal agenda with month, week, day and quest-log views. Everything is saved only in your browser.">
+  <meta name="theme-color" content="#FF4F9A">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" href="./css/theme.css">
+  <link rel="stylesheet" href="./css/agenda.css">
+  <script type="module" src="./js/agenda.js"></script>
+</head>
+<body data-page="agenda" data-world="2-1">
+  <header id="site-header"></header>
+
+  <main id="main" tabindex="-1">
+    <section class="section agenda-hero" aria-labelledby="agenda-title">
+      <div class="container agenda-hero__grid">
+        <div class="agenda-hero__text">
+          <span class="section-kicker">WORLD 2-1 · QUEST BOARD</span>
+          <h1 id="agenda-title" class="agenda-hero__title"><span class="text-outline">MY</span> <span class="text-outline agenda-hero__title--gold">AGENDA</span></h1>
+          <p class="agenda-hero__lead">
+            Plan your quests, clear them, collect coins. Every finished quest is
+            <strong>+10 coins</strong> and <strong>+20 XP</strong> — keep a daily streak going!
+            <!-- EDIT ME: a line about how you like to plan your week -->
+          </p>
+        </div>
+        <div class="agenda-hero__blocks" aria-label="Bonus blocks">
+          <button type="button" class="bonus-block" data-bonus-block data-coins="2" data-block-id="agenda-hero-1" aria-label="Heart block"></button>
+          <button type="button" class="bonus-block bonus-block--star" data-bonus-block data-coins="3" data-block-id="agenda-hero-2" aria-label="Star block"></button>
+          <button type="button" class="bonus-block" data-bonus-block data-coins="2" data-block-id="agenda-hero-3" aria-label="Heart block"></button>
+        </div>
+      </div>
+
+      <div class="container">
+        <p class="privacy-note" id="privacy-note">
+          <svg class="privacy-note__icon" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h4v1H2zM1 1h1v3H1zM6 1h1v3H6zM0 3h8v5H0z"/><path fill="#FFD84D" d="M3 4h2v2H3z"/></svg>
+          <span><strong>Your agenda is saved only in this browser — nothing is uploaded.</strong>
+          It lives in this device's local storage, so use <em>Export</em> to back it up or move it.</span>
+        </p>
+
+        <div class="welcome px-panel px-panel--gold" id="welcome" hidden>
+          <span class="px-panel__tab">TIP!</span>
+          <div class="welcome__body">
+            <i class="sprite sprite-star float" aria-hidden="true"></i>
+            <p>
+              <strong>Welcome, player!</strong> The quests with a <span class="welcome__dash">dashed outline</span> are
+              <strong>samples</strong> — edit, complete or delete them. Click an empty day or time slot to add a quest,
+              drag quests to move them, and press <kbd>N</kbd> for a new quest or <kbd>?</kbd> for all controls.
+            </p>
+          </div>
+          <div class="cluster welcome__actions">
+            <button type="button" class="px-btn px-btn--sm px-btn--cream" data-action="remove-samples">REMOVE SAMPLES</button>
+            <button type="button" class="px-btn px-btn--sm px-btn--dark" data-action="dismiss-welcome">GOT IT!</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section agenda-section" aria-label="Agenda">
+      <div class="container agenda">
+        <!-- ===== Sidebar ===== -->
+        <aside class="agenda__side" aria-label="Agenda tools">
+          <button type="button" class="px-btn px-btn--lav px-btn--block side-toggle" aria-expanded="false" aria-controls="side-panels" data-action="toggle-side">
+            <svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M0 1h8v1H0zM0 3h8v2H0zM0 6h8v1H0z"/></svg>
+            <span>TOOLS · FILTERS · STATS</span>
+          </button>
+
+          <div class="side-panels" id="side-panels">
+            <section class="px-panel px-panel--flat side-card" aria-labelledby="mini-title">
+              <div class="mini__head">
+                <button type="button" class="px-btn px-btn--sm px-btn--icon px-btn--cream" data-action="mini-prev" aria-label="Previous month">◀</button>
+                <h2 class="mini__title" id="mini-title">MONTH</h2>
+                <button type="button" class="px-btn px-btn--sm px-btn--icon px-btn--cream" data-action="mini-next" aria-label="Next month">▶</button>
+              </div>
+              <div id="mini-month"></div>
+            </section>
+
+            <section class="px-panel px-panel--dark on-dark side-card stats" aria-labelledby="stats-title">
+              <span class="px-panel__tab">SCORE</span>
+              <h2 class="sr-only" id="stats-title">Quest stats</h2>
+              <dl class="stats__grid" id="stats"></dl>
+            </section>
+
+            <section class="px-panel px-panel--flat side-card" aria-labelledby="search-title">
+              <h2 class="side-card__title" id="search-title"><label for="search">SEARCH</label></h2>
+              <div class="search">
+                <input id="search" class="px-input" type="search" placeholder="Find a quest…" autocomplete="off" aria-describedby="search-status">
+              </div>
+              <p class="px-hint" id="search-status" aria-live="polite"></p>
+            </section>
+
+            <section class="px-panel px-panel--flat side-card" aria-labelledby="filter-title">
+              <h2 class="side-card__title" id="filter-title">CATEGORIES</h2>
+              <ul class="filters" role="list" id="filters"></ul>
+            </section>
+
+            <section class="px-panel px-panel--flat side-card" aria-labelledby="data-title">
+              <h2 class="side-card__title" id="data-title">SAVE FILE</h2>
+              <p class="px-hint">Stored only in this browser. Back it up or move it to another device:</p>
+              <div class="data-actions">
+                <button type="button" class="px-btn px-btn--sm px-btn--mint" data-action="export-json">EXPORT JSON</button>
+                <button type="button" class="px-btn px-btn--sm px-btn--sky" data-action="import-json">IMPORT JSON</button>
+                <button type="button" class="px-btn px-btn--sm px-btn--gold" data-action="export-ics">EXPORT .ICS</button>
+              </div>
+              <input type="file" id="import-file" accept="application/json,.json" hidden>
+              <p class="px-hint">.ics files open in Google Calendar, Outlook/Teams and Apple Calendar.</p>
+            </section>
+
+            <details class="px-panel px-panel--flat side-card controls" id="controls">
+              <summary class="side-card__title">CONTROLS &amp; SETTINGS</summary>
+              <dl class="keys">
+                <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous / next</dd></div>
+                <div><dt><kbd>T</kbd></dt><dd>Jump to today</dd></div>
+                <div><dt><kbd>N</kbd></dt><dd>New quest (on the focused day)</dd></div>
+                <div><dt><kbd>M</kbd> <kbd>W</kbd> <kbd>D</kbd> <kbd>L</kbd></dt><dd>Month, week, day, quest log</dd></div>
+                <div><dt><kbd>/</kbd></dt><dd>Search</dd></div>
+                <div><dt><kbd>Esc</kbd></dt><dd>Close a window</dd></div>
+                <div><dt>Arrow keys</dt><dd>Move between days in the month grid</dd></div>
+              </dl>
+              <p class="px-hint">To move a quest without dragging, open it and change its date or time.</p>
+              <label class="px-check"><input type="checkbox" id="week-monday"> Weeks start on Monday</label>
+              <button type="button" class="px-btn px-btn--sm px-btn--danger" data-action="erase-all">ERASE ALL QUESTS</button>
+            </details>
+          </div>
+        </aside>
+
+        <!-- ===== Main calendar ===== -->
+        <div class="agenda__main">
+          <div class="toolbar px-panel px-panel--flat" role="toolbar" aria-label="Calendar navigation" aria-controls="view">
+            <div class="toolbar__nav">
+              <button type="button" class="px-btn px-btn--sm px-btn--cream" data-action="today" aria-keyshortcuts="T">TODAY</button>
+              <button type="button" class="px-btn px-btn--sm px-btn--icon px-btn--cream" data-action="prev" aria-label="Previous" aria-keyshortcuts="ArrowLeft">◀</button>
+              <button type="button" class="px-btn px-btn--sm px-btn--icon px-btn--cream" data-action="next" aria-label="Next" aria-keyshortcuts="ArrowRight">▶</button>
+              <h2 class="toolbar__title" id="range-title">…</h2>
+            </div>
+            <div class="toolbar__right">
+              <div class="views" role="group" aria-label="View">
+                <button type="button" class="views__btn" data-view="month" aria-pressed="false" aria-keyshortcuts="M">MONTH</button>
+                <button type="button" class="views__btn" data-view="week" aria-pressed="false" aria-keyshortcuts="W">WEEK</button>
+                <button type="button" class="views__btn" data-view="day" aria-pressed="false" aria-keyshortcuts="D">DAY</button>
+                <button type="button" class="views__btn" data-view="list" aria-pressed="false" aria-keyshortcuts="L">QUEST LOG</button>
+              </div>
+              <button type="button" class="px-btn new-quest" data-action="new" aria-keyshortcuts="N">
+                <img src="./assets/heart.svg" alt="" width="18" height="16"><span>NEW QUEST</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="view" id="view" aria-labelledby="range-title"></div>
+          <p class="sr-only" id="live" aria-live="polite" aria-atomic="true"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Event modal ===== -->
+    <dialog class="px-modal ev-modal" id="event-modal" aria-labelledby="m-title">
+      <form class="px-panel px-panel--rainbow px-modal__box" id="event-form" method="dialog" novalidate>
+        <div class="px-modal__head">
+          <h2 class="px-modal__title" id="m-title">NEW QUEST</h2>
+          <button class="px-btn px-btn--sm px-btn--icon px-btn--cream px-modal__close" type="button" data-close aria-label="Close">X</button>
+        </div>
+        <p class="ev-modal__sample px-chip px-chip--gold" id="m-sample" hidden>SAMPLE QUEST</p>
+        <p class="ev-modal__errors" id="m-errors" role="alert" hidden></p>
+
+        <div class="px-field">
+          <label class="px-label" for="ev-title">QUEST NAME</label>
+          <input id="ev-title" name="title" class="px-input" type="text" maxlength="120" required autocomplete="off" aria-describedby="ev-title-err">
+          <span class="px-hint px-error" id="ev-title-err"></span>
+        </div>
+
+        <div class="form-row">
+          <div class="px-field">
+            <label class="px-label" for="ev-date">DATE</label>
+            <input id="ev-date" name="date" class="px-input" type="date" required aria-describedby="ev-date-hint ev-date-err">
+            <span class="px-hint" id="ev-date-hint" hidden>For repeating quests this is the first day of the series.</span>
+            <span class="px-hint px-error" id="ev-date-err"></span>
+          </div>
+          <div class="px-field form-row__check">
+            <label class="px-check"><input type="checkbox" id="ev-allday" name="allDay"> All day</label>
+          </div>
+        </div>
+
+        <div class="form-row" id="time-row">
+          <div class="px-field">
+            <label class="px-label" for="ev-start">START</label>
+            <input id="ev-start" name="start" class="px-input" type="time" step="300" aria-describedby="ev-start-err">
+            <span class="px-hint px-error" id="ev-start-err"></span>
+          </div>
+          <div class="px-field">
+            <label class="px-label" for="ev-end">END</label>
+            <input id="ev-end" name="end" class="px-input" type="time" step="300" aria-describedby="ev-end-err">
+            <span class="px-hint px-error" id="ev-end-err"></span>
+          </div>
+        </div>
+
+        <fieldset class="px-field cat-pick">
+          <legend class="px-label">CATEGORY</legend>
+          <div class="cat-pick__list" id="cat-pick"></div>
+        </fieldset>
+
+        <div class="form-row">
+          <div class="px-field">
+            <label class="px-label" for="ev-repeat">REPEAT</label>
+            <select id="ev-repeat" name="repeat" class="px-select">
+              <option value="none">Does not repeat</option>
+              <option value="daily">Every day</option>
+              <option value="weekly">Every week</option>
+              <option value="monthly">Every month</option>
+            </select>
+          </div>
+          <div class="px-field" id="until-field" hidden>
+            <label class="px-label" for="ev-until">UNTIL</label>
+            <input id="ev-until" name="repeatUntil" class="px-input" type="date" aria-describedby="ev-until-hint ev-until-err">
+            <span class="px-hint" id="ev-until-hint">Leave empty to repeat forever.</span>
+            <span class="px-hint px-error" id="ev-until-err"></span>
+          </div>
+        </div>
+
+        <div class="px-field">
+          <label class="px-label" for="ev-location">LOCATION</label>
+          <input id="ev-location" name="location" class="px-input" type="text" maxlength="160" autocomplete="off" placeholder="Optional">
+        </div>
+        <div class="px-field">
+          <label class="px-label" for="ev-notes">NOTES</label>
+          <textarea id="ev-notes" name="notes" class="px-textarea" maxlength="2000" placeholder="Optional"></textarea>
+        </div>
+
+        <fieldset class="px-field done-box" id="done-box" hidden>
+          <legend class="px-label">QUEST STATUS</legend>
+          <label class="px-check"><input type="checkbox" id="ev-done"> <span id="ev-done-label">Quest complete</span></label>
+          <div class="done-box__scope" id="done-scope" hidden>
+            <label class="px-check"><input type="radio" name="scope" value="this" checked> <span id="scope-this">This occurrence only</span></label>
+            <label class="px-check"><input type="radio" name="scope" value="all"> All occurrences up to today</label>
+          </div>
+          <p class="px-hint">Completing gives +10 coins &amp; +20 XP. Un-completing gives them back.</p>
+        </fieldset>
+
+        <div class="px-modal__actions">
+          <button class="px-btn px-btn--danger ev-modal__delete" type="button" data-action="delete" hidden>DELETE</button>
+          <span class="ev-modal__spacer"></span>
+          <button class="px-btn px-btn--cream" data-close type="button">CANCEL</button>
+          <button class="px-btn" type="submit" id="m-save">SAVE QUEST</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ===== Confirm / choice modal ===== -->
+    <dialog class="px-modal confirm-modal" id="confirm-modal" aria-labelledby="c-title" aria-describedby="c-msg">
+      <div class="px-panel px-modal__box">
+        <div class="px-modal__head">
+          <h2 class="px-modal__title" id="c-title">ARE YOU SURE?</h2>
+        </div>
+        <p id="c-msg"></p>
+        <div class="px-modal__actions" id="c-actions"></div>
+      </div>
+    </dialog>
+  </main>
+
+  <footer id="site-footer"></footer>
+</body>
+</html>

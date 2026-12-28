@@ -150,6 +150,24 @@ export function addXP(n = 10, origin, opts = {}) {
 }
 
 /**
+ * Remove XP (e.g. when undoing a completed quest so rewards can't be farmed). Never goes below 0,
+ * never shows a level-up. Shows a red "-n XP" pop at origin if given.
+ * @returns {{xp:number, level:number}}
+ */
+export function removeXP(n = 0, origin, opts = {}) {
+  n = Math.max(0, Math.trunc(n) || 0);
+  const xp = Math.max(0, num('xp') - n);
+  storage.set('xp', xp);
+  if (!opts.silent) {
+    const p = pointOf(origin);
+    if (p) popText(`-${n} XP`, p.x, p.y - 30, { variant: 'bad' });
+  }
+  bumpHud('xp');
+  emit({ type: 'xp', delta: -n, levelUp: false });
+  return { xp, level: levelFromXP(xp).level };
+}
+
+/**
  * Grant a reward only once ever (persisted in bl.awards). Good for "first event created" etc.
  * @param {string} id unique id, e.g. "agenda.first-event"
  * @param {{xp?:number, coins?:number, origin?:any, title?:string, message?:string}} reward
@@ -172,7 +190,8 @@ export const hasAward = (id) => storage.get('awards', []).includes(id);
  * @returns {boolean} granted
  */
 export function dailyBonus(id, { xp = 10, coins = 0, message = `DAILY BONUS! +${xp} XP` } = {}) {
-  const today = new Date().toISOString().slice(0, 10);
+  const d = new Date(); // local calendar day (toISOString would be UTC and can be off by one)
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const map = storage.get('daily', {});
   if (map[id] === today) return false;
   map[id] = today; storage.set('daily', map);
