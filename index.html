@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bruna Lima — Player 1 · About me</title>
+  <meta name="description" content="Bruna Lima — Computer Science student at UFRGS in Porto Alegre, Brazil. Problem solver, open-source fan and lifelong learner.">
+  <meta name="theme-color" content="#FF4F9A">
+  <meta property="og:title" content="Bruna Lima — Player 1">
+  <meta property="og:description" content="Computer Science student at UFRGS · Porto Alegre, Brazil. A pixel-powered personal site.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://brunalimaa.github.io/">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" href="./css/theme.css">
+  <link rel="stylesheet" href="./css/about.css">
+  <script type="module" src="./js/about.js"></script>
+</head>
+<body data-page="about" data-world="1-1">
+  <header id="site-header"></header>
+
+  <main id="main" tabindex="-1">
+
+    <!-- ============ HERO ============ -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero__grid">
+        <div class="hero__text">
+          <p class="hero__kicker pixel-sm"><span class="hero__p1">PLAYER 1</span> <span aria-hidden="true">—</span> READY!</p>
+          <h1 id="hero-title" class="hero__title">
+            <span class="text-outline hero__name">BRUNA</span>
+            <span class="text-outline hero__name hero__name--2">LIMA</span>
+          </h1>
+          <p class="hero__lead">
+            Computer Science student at <strong>UFRGS</strong> in Porto Alegre, Brazil.
+            I collect bugs, squash them, and level up a little every day —
+            powered by problem solving, open source and way too much curiosity about new tech.
+          </p>
+          <div class="hero__cta cluster">
+            <a class="px-btn px-btn--lg press-start" href="./agenda.html" data-sfx="jump">
+              <img src="./assets/heart.svg" alt="" width="18" height="16">PRESS START<span class="press-start__caret" aria-hidden="true">▶</span>
+            </a>
+            <a class="px-btn px-btn--cream" href="#levels" data-sfx="click">SELECT LEVEL</a>
+          </div>
+          <p class="hero__hint">Press start to open my agenda · bump the blocks for coins</p>
+        </div>
+
+        <div class="hero__stage" aria-label="Player stage">
+          <div class="hero__blocks">
+            <button type="button" class="bonus-block" data-bonus-block data-coins="3" aria-label="Heart block"></button>
+            <button type="button" class="bonus-block bonus-block--star" data-bonus-block data-coins="5" aria-label="Star block"></button>
+            <button type="button" class="bonus-block" data-bonus-block data-coins="3" aria-label="Heart block"></button>
+          </div>
+          <button type="button" class="avatar" id="avatar" aria-describedby="avatar-hint">
+            <span class="avatar__bubble pixel-xs" aria-hidden="true">HI!</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges" class="avatar__svg" role="img" aria-labelledby="avatar-title"><title id="avatar-title">Pixel-art avatar: a smiling girl with dark hair, a pink bow and a lavender hoodie, holding a laptop with a heart sticker</title><path fill="#FFD84D" d="M3 0h1v1h-1zM2 1h3v1h-3zM3 2h1v1h-1z"/><path fill="#3A1240" d="M21 1h3v1h-3zM26 1h3v1h-3zM11 2h8v1h-8zM20 2h1v1h-1zM24 2h2v1h-2zM29 2h1v1h-1zM9 3h2v1h-2zM19 3h2v1h-2zM29 3h1v1h-1zM7 4h2v1h-2zM20 4h1v1h-1zM29 4h1v1h-1zM6 5h1v1h-1zM20 5h1v1h-1zM23 5h1v1h-1zM26 5h1v1h-1zM29 5h1v1h-1zM5 6h1v1h-1zM21 6h9v1h-9zM5 7h1v1h-1zM28 7h1v1h-1zM4 8h1v1h-1zM28 8h1v1h-1zM4 9h1v1h-1zM28 9h1v1h-1zM4 10h1v1h-1zM28 10h1v1h-1zM4 11h1v1h-1zM28 11h1v1h-1zM3 12h1v1h-1zM28 12h1v1h-1zM3 13h1v1h-1zM28 13h1v1h-1zM3 14h1v1h-1zM28 14h1v1h-1zM3 15h1v1h-1zM28 15h1v1h-1zM3 16h1v1h-1zM28 16h1v1h-1zM3 17h1v1h-1zM28 17h1v1h-1zM3 18h1v1h-1zM28 18h1v1h-1zM3 19h1v1h-1zM8 19h1v1h-1zM23 19h1v1h-1zM28 19h1v1h-1zM3 20h1v1h-1zM9 20h5v1h-5zM18 20h5v1h-5zM28 20h1v1h-1zM4 21h1v1h-1zM7 21h1v1h-1zM24 21h1v1h-1zM27 21h1v1h-1zM5 22h1v1h-1zM26 22h1v1h-1zM5 23h1v1h-1zM9 23h14v1h-14zM26 23h1v1h-1zM5 24h1v1h-1zM9 24h1v1h-1zM22 24h1v1h-1zM26 24h1v1h-1zM5 25h1v1h-1zM9 25h1v1h-1zM22 25h1v1h-1zM26 25h1v1h-1zM5 26h1v1h-1zM9 26h1v1h-1zM22 26h1v1h-1zM26 26h1v1h-1zM5 27h1v1h-1zM9 27h1v1h-1zM22 27h1v1h-1zM26 27h1v1h-1zM5 28h1v1h-1zM26 28h1v1h-1zM5 29h1v1h-1zM8 29h16v1h-16zM26 29h1v1h-1zM6 30h20v1h-20z"/><path fill="#FF2E88" d="M21 2h3v1h-3zM26 2h3v1h-3zM21 3h1v1h-1zM23 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM21 4h3v1h-3zM26 4h3v1h-3zM21 5h2v1h-2zM27 5h2v1h-2zM13 25h2v1h-2zM16 25h2v1h-2zM13 26h5v1h-5zM14 27h3v1h-3zM15 28h1v1h-1z"/><path fill="#6B2A63" d="M11 3h8v1h-8zM9 4h2v1h-2zM14 4h6v1h-6zM7 5h2v1h-2zM12 5h8v1h-8zM6 6h2v1h-2zM10 6h11v1h-11zM6 7h22v1h-22zM5 8h23v1h-23zM5 9h23v1h-23zM5 10h4v1h-4zM12 10h2v1h-2zM19 10h2v1h-2zM24 10h4v1h-4zM5 11h3v1h-3zM24 11h4v1h-4zM4 12h4v1h-4zM24 12h4v1h-4zM4 13h4v1h-4zM24 13h4v1h-4zM4 14h4v1h-4zM24 14h4v1h-4zM4 15h4v1h-4zM24 15h4v1h-4zM4 16h4v1h-4zM24 16h4v1h-4zM4 17h4v1h-4zM24 17h4v1h-4zM4 18h4v1h-4zM24 18h4v1h-4zM4 19h4v1h-4zM24 19h4v1h-4zM4 20h5v1h-5zM23 20h5v1h-5zM5 21h2v1h-2zM25 21h2v1h-2z"/><path fill="#FFA6D2" d="M22 3h1v1h-1zM27 3h1v1h-1zM14 21h4v1h-4zM14 22h4v1h-4z"/><path fill="#C2185B" d="M24 3h2v1h-2zM24 4h2v1h-2zM24 5h2v1h-2z"/><path fill="#9C4A8F" d="M11 4h3v1h-3zM9 5h3v1h-3zM8 6h2v1h-2z"/><path fill="#FFDCC8" d="M9 10h3v1h-3zM14 10h5v1h-5zM21 10h3v1h-3zM8 11h16v1h-16zM8 12h1v1h-1zM13 12h6v1h-6zM23 12h1v1h-1zM8 13h2v1h-2zM13 13h6v1h-6zM22 13h2v1h-2zM8 14h2v1h-2zM13 14h6v1h-6zM22 14h2v1h-2zM8 15h2v1h-2zM13 15h6v1h-6zM22 15h2v1h-2zM11 16h3v1h-3zM15 16h2v1h-2zM18 16h3v1h-3zM8 17h7v1h-7zM17 17h7v1h-7zM9 18h14v1h-14zM9 19h14v1h-14zM8 28h2v1h-2zM22 28h2v1h-2z"/><path fill="#3A1240" d="M9 12h4v1h-4zM19 12h4v1h-4zM10 13h1v1h-1zM12 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM10 14h3v1h-3zM19 14h3v1h-3zM10 15h1v1h-1zM12 15h1v1h-1zM19 15h1v1h-1zM21 15h1v1h-1z"/><path fill="#FFFFFF" d="M11 13h1v1h-1zM20 13h1v1h-1zM13 21h1v1h-1zM18 21h1v1h-1z"/><path fill="#B79CFF" d="M11 15h1v1h-1zM20 15h1v1h-1z"/><path fill="#FF8FB8" d="M8 16h3v1h-3zM21 16h3v1h-3z"/><path fill="#C2185B" d="M14 16h1v1h-1zM17 16h1v1h-1zM15 17h2v1h-2z"/><path fill="#F2B8A0" d="M8 18h1v1h-1zM23 18h1v1h-1zM14 20h4v1h-4z"/><path fill="#B79CFF" d="M8 21h5v1h-5zM19 21h5v1h-5zM6 22h8v1h-8zM18 22h8v1h-8zM6 23h3v1h-3zM23 23h3v1h-3zM6 24h3v1h-3zM23 24h3v1h-3zM6 25h3v1h-3zM23 25h3v1h-3z"/><path fill="#FFFFFF" d="M10 24h12v1h-12z"/><path fill="#F4ECFF" d="M10 25h3v1h-3zM15 25h1v1h-1zM18 25h4v1h-4zM10 26h3v1h-3zM18 26h4v1h-4zM10 27h4v1h-4zM17 27h5v1h-5zM10 28h5v1h-5zM16 28h6v1h-6z"/><path fill="#9479EA" d="M6 26h3v1h-3zM23 26h3v1h-3zM6 27h3v1h-3zM23 27h3v1h-3zM6 28h2v1h-2zM24 28h2v1h-2zM6 29h2v1h-2zM24 29h2v1h-2z"/></svg>
+            <span id="avatar-hint" class="sr-only">Press to make Bruna jump</span>
+          </button>
+          <div class="hero__platform" aria-hidden="true"></div>
+          <i class="sprite sprite-coin spin hero__coin hero__coin--1" aria-hidden="true"></i>
+          <i class="sprite sprite-coin spin hero__coin hero__coin--2" aria-hidden="true"></i>
+          <i class="sprite sprite-heart beat hero__heart" aria-hidden="true"></i>
+        </div>
+      </div>
+      <div class="rainbow-trail hero__trail" aria-hidden="true"></div>
+    </section>
+
+    <!-- ============ CHARACTER STATS ============ -->
+    <section class="section" id="stats" aria-labelledby="stats-title">
+      <div class="container">
+        <span class="section-kicker">CHARACTER SELECT</span>
+        <h2 class="section-title" id="stats-title">PLAYER STATS</h2>
+
+        <div class="stats__grid">
+          <article class="px-panel px-panel--rainbow stats-card">
+            <span class="px-panel__tab">P1 · BRUNA</span>
+            <dl class="stats-list">
+              <div><dt>CLASS</dt><dd>Computer Scientist <em>(in training)</em></dd></div>
+              <div><dt>HOME BASE</dt><dd>Porto Alegre, BR</dd></div>
+              <div><dt>GUILD</dt><dd>UFRGS — Universidade Federal do Rio Grande do Sul</dd></div>
+              <div><dt>SPECIAL MOVE</dt><dd>Debugging combo <span class="muted">(print → breakpoint → aha!)</span></dd></div>
+              <div><dt>ALIGNMENT</dt><dd>Open Source Good</dd></div>
+              <div><dt>FAV ITEM</dt><dd><!-- EDIT ME -->A big mug of coffee &amp; a fresh notebook</dd></div>
+            </dl>
+
+            <h3 class="stats__bars-title pixel-sm">ATTRIBUTES</h3>
+            <ul class="stat-bars" role="list">
+              <li><span class="stat-bars__name">PROBLEM SOLVING</span><span class="stat-bars__bar" role="meter" aria-label="Problem solving" aria-valuemin="0" aria-valuemax="10" aria-valuenow="9" style="--v:9"></span></li>
+              <li><span class="stat-bars__name">CURIOSITY</span><span class="stat-bars__bar" role="meter" aria-label="Curiosity" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10" style="--v:10"></span></li>
+              <li><span class="stat-bars__name">DEBUGGING</span><span class="stat-bars__bar" role="meter" aria-label="Debugging" aria-valuemin="0" aria-valuemax="10" aria-valuenow="8" style="--v:8"></span></li>
+              <li><span class="stat-bars__name">TEAMWORK</span><span class="stat-bars__bar" role="meter" aria-label="Teamwork" aria-valuemin="0" aria-valuemax="10" aria-valuenow="8" style="--v:8"></span></li>
+              <!-- EDIT ME: tweak the numbers (0–10) to taste -->
+              <li><span class="stat-bars__name">COFFEE</span><span class="stat-bars__bar" role="meter" aria-label="Coffee" aria-valuemin="0" aria-valuemax="10" aria-valuenow="7" style="--v:7"></span></li>
+            </ul>
+          </article>
+
+          <article class="px-panel stats-bio">
+            <span class="px-panel__tab">STORY MODE</span>
+            <h3 class="px-panel__title">A LITTLE BIT ABOUT ME</h3>
+            <!-- EDIT ME: replace these paragraphs with your own words -->
+            <p>Hi, I'm Bruna! I study Computer Science at UFRGS and I love the moment a tricky problem finally clicks.
+              I've wandered from low-level worlds (C, C++ and even 8086 assembly) to the web (JavaScript, PHP, MySQL)
+              and into machine learning, where I've worked with image segmentation.</p>
+            <p>I'm a big fan of open source, learning in public and building small things that make people smile —
+              like games, tools and, well, this website.</p>
+            <p class="stats-bio__quest"><span class="pixel-xs">CURRENT QUEST</span>
+              <!-- EDIT ME -->Leveling up my ML skills and shipping more personal projects in 2027.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ POWER-UPS (SKILLS) ============ -->
+    <section class="section" id="powerups" aria-labelledby="powerups-title">
+      <div class="container">
+        <span class="section-kicker">INVENTORY</span>
+        <h2 class="section-title" id="powerups-title">POWER-UPS</h2>
+        <p class="section-lead">Skills collected along the way. Tap one to equip it <span class="muted">(+5 XP the first time)</span>.</p>
+        <ul class="inventory" role="list" id="inventory">
+          <li><button type="button" class="powerup" data-skill="js" style="--c:#FFD84D"><span class="powerup__icon">JS</span><span class="powerup__name">JavaScript</span></button></li>
+          <li><button type="button" class="powerup" data-skill="html" style="--c:#FF9F5A"><span class="powerup__icon">&lt;/&gt;</span><span class="powerup__name">HTML</span></button></li>
+          <li><button type="button" class="powerup" data-skill="css" style="--c:#7FD1FF"><span class="powerup__icon">{ }</span><span class="powerup__name">CSS</span></button></li>
+          <li><button type="button" class="powerup" data-skill="php" style="--c:#B79CFF"><span class="powerup__icon">PHP</span><span class="powerup__name">PHP</span></button></li>
+          <li><button type="button" class="powerup" data-skill="mysql" style="--c:#7CF2C4"><span class="powerup__icon">SQL</span><span class="powerup__name">MySQL</span></button></li>
+          <li><button type="button" class="powerup" data-skill="c" style="--c:#FFA6D2"><span class="powerup__icon">C</span><span class="powerup__name">C</span></button></li>
+          <li><button type="button" class="powerup" data-skill="cpp" style="--c:#FF4F9A"><span class="powerup__icon">C++</span><span class="powerup__name">C++</span></button></li>
+          <li><button type="button" class="powerup" data-skill="java" style="--c:#FF9F5A"><span class="powerup__icon">JV</span><span class="powerup__name">Java</span></button></li>
+          <li><button type="button" class="powerup" data-skill="bash" style="--c:#C9B8FF"><span class="powerup__icon">$_</span><span class="powerup__name">Bash</span></button></li>
+          <li><button type="button" class="powerup" data-skill="git" style="--c:#FFD84D"><span class="powerup__icon">GIT</span><span class="powerup__name">Git</span></button></li>
+          <li><button type="button" class="powerup" data-skill="github" style="--c:#FFA6D2"><span class="powerup__icon">GH</span><span class="powerup__name">GitHub</span></button></li>
+          <li><button type="button" class="powerup" data-skill="python" style="--c:#7CF2C4"><span class="powerup__icon">PY</span><span class="powerup__name">Python · ML</span></button></li>
+        </ul>
+        <p class="inventory__status pixel-xs" id="inventory-status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- ============ LEVELS (PROJECTS) ============ -->
+    <section class="section" id="levels" aria-labelledby="levels-title">
+      <div class="container">
+        <span class="section-kicker">WORLD MAP</span>
+        <h2 class="section-title" id="levels-title">LEVEL SELECT</h2>
+        <p class="section-lead">Projects I've built or explored. Each level opens its repository on GitHub.</p>
+
+        <ol class="levels" role="list">
+          <li class="level-card px-panel" style="--accent:#FF4F9A">
+            <span class="level-card__world">WORLD 1-1</span>
+            <h3 class="level-card__title">cpp-tetrisRayLib</h3>
+            <p>A falling-block stacking puzzle game written in C++ with the raylib library.</p>
+            <p class="level-card__tags"><span class="px-chip px-chip--rose">C++</span><span class="px-chip px-chip--lav">raylib</span><span class="px-chip px-chip--gold">GAME</span></p>
+            <a class="px-btn px-btn--sm level-card__play" href="https://github.com/BrunaLimaa/cpp-tetrisRayLib" target="_blank" rel="noopener" data-level="1-1">PLAY<span class="sr-only"> cpp-tetrisRayLib on GitHub (opens in new tab)</span> ▶</a>
+          </li>
+          <li class="level-card px-panel" style="--accent:#B79CFF">
+            <span class="level-card__world">WORLD 1-2</span>
+            <h3 class="level-card__title">intel8086</h3>
+            <p>Intel 8086 assembly examples, assembled with MASM and run inside DOSBox. Old-school, close to the metal.</p>
+            <p class="level-card__tags"><span class="px-chip px-chip--lav">ASSEMBLY</span><span class="px-chip px-chip--sky">MASM</span><span class="px-chip">DOSBOX</span></p>
+            <a class="px-btn px-btn--sm px-btn--lav level-card__play" href="https://github.com/BrunaLimaa/intel8086" target="_blank" rel="noopener" data-level="1-2">PLAY<span class="sr-only"> intel8086 on GitHub (opens in new tab)</span> ▶</a>
+          </li>
+          <li class="level-card px-panel" style="--accent:#7CF2C4">
+            <span class="level-card__world">WORLD 1-3</span>
+            <h3 class="level-card__title">ImgSegmentation-IC</h3>
+            <p>Image segmentation research from my undergraduate research project (IC) — teaching computers to tell what's what in a picture.</p>
+            <p class="level-card__tags"><span class="px-chip px-chip--mint">PYTHON</span><span class="px-chip px-chip--rose">ML</span><span class="px-chip px-chip--sky">VISION</span></p>
+            <a class="px-btn px-btn--sm px-btn--mint level-card__play" href="https://github.com/BrunaLimaa/ImgSegmentation-IC" target="_blank" rel="noopener" data-level="1-3">PLAY<span class="sr-only"> ImgSegmentation-IC on GitHub (opens in new tab)</span> ▶</a>
+          </li>
+          <li class="level-card px-panel" style="--accent:#7FD1FF">
+            <span class="level-card__world">WORLD 1-4</span>
+            <h3 class="level-card__title">ml-ic-notebooks</h3>
+            <p>A collection of machine-learning notebooks: experiments, notes and models from my research journey.</p>
+            <p class="level-card__tags"><span class="px-chip px-chip--mint">PYTHON</span><span class="px-chip px-chip--gold">NOTEBOOKS</span><span class="px-chip px-chip--rose">ML</span></p>
+            <a class="px-btn px-btn--sm px-btn--sky level-card__play" href="https://github.com/BrunaLimaa/ml-ic-notebooks" target="_blank" rel="noopener" data-level="1-4">PLAY<span class="sr-only"> ml-ic-notebooks on GitHub (opens in new tab)</span> ▶</a>
+          </li>
+          <li class="level-card px-panel" style="--accent:#FFD84D">
+            <span class="level-card__world">WORLD 1-5</span>
+            <h3 class="level-card__title">Jogo-da-Memoria</h3>
+            <!-- EDIT ME: add the tech used -->
+            <p>A memory game ("jogo da memória"): flip the cards, find the pairs, train your brain.</p>
+            <p class="level-card__tags"><span class="px-chip px-chip--gold">GAME</span><span class="px-chip px-chip--rose">MEMORY</span></p>
+            <a class="px-btn px-btn--sm px-btn--gold level-card__play" href="https://github.com/BrunaLimaa/Jogo-da-Memoria" target="_blank" rel="noopener" data-level="1-5">PLAY<span class="sr-only"> Jogo-da-Memoria on GitHub (opens in new tab)</span> ▶</a>
+          </li>
+          <li class="level-card px-panel" style="--accent:#FF9F5A">
+            <span class="level-card__world">WORLD 1-6</span>
+            <h3 class="level-card__title">amanhatech-venue-app</h3>
+            <!-- EDIT ME: describe this project -->
+            <p>A venue app project. More details coming soon to this level description!</p>
+            <p class="level-card__tags"><span class="px-chip px-chip--rose">APP</span><span class="px-chip">TEAM</span></p>
+            <a class="px-btn px-btn--sm px-btn--rose level-card__play" href="https://github.com/BrunaLimaa/amanhatech-venue-app" target="_blank" rel="noopener" data-level="1-6">PLAY<span class="sr-only"> amanhatech-venue-app on GitHub (opens in new tab)</span> ▶</a>
+          </li>
+          <li class="level-card px-panel" style="--accent:#FFA6D2">
+            <span class="level-card__world">WORLD 1-7</span>
+            <h3 class="level-card__title">elma</h3>
+            <!-- EDIT ME: describe this project -->
+            <p>A work-in-progress project. Description loading… <span class="muted">(placeholder)</span></p>
+            <p class="level-card__tags"><span class="px-chip px-chip--lav">WIP</span></p>
+            <a class="px-btn px-btn--sm px-btn--lav level-card__play" href="https://github.com/BrunaLimaa/elma" target="_blank" rel="noopener" data-level="1-7">PLAY<span class="sr-only"> elma on GitHub (opens in new tab)</span> ▶</a>
+          </li>
+          <li class="level-card level-card--locked px-panel px-panel--dark">
+            <span class="level-card__world">WORLD 2-1</span>
+            <h3 class="level-card__title">??? LOCKED</h3>
+            <p>The next level is still being built. Follow me on GitHub to see it unlock!</p>
+            <a class="px-btn px-btn--sm px-btn--cream level-card__play" href="https://github.com/BrunaLimaa" target="_blank" rel="noopener">FOLLOW<span class="sr-only"> BrunaLimaa on GitHub (opens in new tab)</span> ★</a>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ ACHIEVEMENTS ============ -->
+    <section class="section" id="achievements" aria-labelledby="ach-title">
+      <div class="container">
+        <span class="section-kicker">TROPHY ROOM</span>
+        <h2 class="section-title" id="ach-title">ACHIEVEMENTS &amp; FUN FACTS</h2>
+        <ul class="achievements" role="list">
+          <li class="achievement px-panel px-panel--gold">
+            <i class="sprite sprite-star achievement__icon" aria-hidden="true"></i>
+            <div><h3 class="achievement__title">HELLO, WORLD!</h3>
+              <!-- EDIT ME --><p>Wrote my very first line of code and never looked back.</p></div>
+          </li>
+          <li class="achievement px-panel px-panel--lav">
+            <i class="sprite sprite-heart achievement__icon" aria-hidden="true"></i>
+            <div><h3 class="achievement__title">METAL WHISPERER</h3>
+              <p>Survived Intel 8086 assembly with MASM &amp; DOSBox.</p></div>
+          </li>
+          <li class="achievement px-panel px-panel--mint">
+            <i class="sprite sprite-star achievement__icon" aria-hidden="true"></i>
+            <div><h3 class="achievement__title">PIXEL DETECTIVE</h3>
+              <p>Explored image segmentation in undergraduate research.</p></div>
+          </li>
+          <li class="achievement px-panel px-panel--pink">
+            <i class="sprite sprite-heart achievement__icon" aria-hidden="true"></i>
+            <div><h3 class="achievement__title">BLOCK STACKER</h3>
+              <p>Built a falling-block puzzle game in C++ with raylib.</p></div>
+          </li>
+          <li class="achievement px-panel">
+            <i class="sprite sprite-coin achievement__icon" aria-hidden="true"></i>
+            <div><h3 class="achievement__title">FUN FACT #1</h3>
+              <!-- EDIT ME --><p>Your fun fact goes here — a hobby, a favorite game or a hidden talent.</p></div>
+          </li>
+          <li class="achievement px-panel">
+            <i class="sprite sprite-coin achievement__icon" aria-hidden="true"></i>
+            <div><h3 class="achievement__title">FUN FACT #2</h3>
+              <!-- EDIT ME --><p>Another fun fact: favorite snack while coding, a place you love in Porto Alegre…</p></div>
+          </li>
+          <li class="achievement achievement--secret px-panel px-panel--dark" id="secret-achievement">
+            <i class="sprite sprite-star achievement__icon" aria-hidden="true"></i>
+            <div><h3 class="achievement__title">??? SECRET</h3>
+              <p>Collect every power-up to unlock this one.</p></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ BONUS STAGE ============ -->
+    <section class="section bonus" id="bonus" aria-labelledby="bonus-title">
+      <div class="container">
+        <div class="px-panel px-panel--pink bonus__panel">
+          <span class="px-panel__tab">BONUS STAGE</span>
+          <div class="bonus__text">
+            <h2 class="bonus__title" id="bonus-title">BUMP THE BLOCKS!</h2>
+            <p>Click or press <kbd>Enter</kbd> on a block to pop out a coin. Coins are saved in your browser and follow you to the agenda.</p>
+          </div>
+          <div class="bonus__row">
+            <button type="button" class="bonus-block" data-bonus-block data-coins="2" aria-label="Heart block" style="--size:64px"></button>
+            <button type="button" class="bonus-block bonus-block--star" data-bonus-block data-coins="2" aria-label="Star block" style="--size:64px"></button>
+            <button type="button" class="bonus-block" data-bonus-block data-coins="2" aria-label="Heart block" style="--size:64px"></button>
+            <button type="button" class="bonus-block bonus-block--star" data-bonus-block data-coins="2" aria-label="Star block" style="--size:64px"></button>
+            <button type="button" class="bonus-block" data-bonus-block data-coins="2" aria-label="Heart block" style="--size:64px"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ CONNECT ============ -->
+    <section class="section connect" id="connect" aria-labelledby="connect-title">
+      <div class="container">
+        <div class="px-panel px-panel--dark connect__panel on-dark">
+          <p class="connect__kicker pixel-sm blink" aria-hidden="true">INSERT COIN</p>
+          <h2 class="connect__title text-rainbow" id="connect-title">PLAYER 2, JOIN IN?</h2>
+          <p class="connect__lead">Want to team up on a project, talk about code or just say hi? Find me here:</p>
+          <div class="cluster connect__links">
+            <a class="px-btn px-btn--lg" href="https://github.com/BrunaLimaa" target="_blank" rel="noopener" data-sfx="click">
+              <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 4h2v2H5zM3 6h2v4H3zM5 10h2v2H5zM9 4h2v2H9zM11 6h2v4h-2zM9 10h2v2H9z"/></svg>
+              GITHUB<span class="sr-only"> (opens in new tab)</span>
+            </a>
+            <a class="px-btn px-btn--lg px-btn--sky" href="https://www.linkedin.com/in/bruna-lima-30a70b273/" target="_blank" rel="noopener" data-sfx="click">
+              <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="M1 1h14v14H1zM3 3v2h2V3zM3 6v7h2V6zM7 6v7h2V9h2v4h2V8h-1V7h-1V6H9v1H8V6z"/></svg>
+              LINKEDIN<span class="sr-only"> (opens in new tab)</span>
+            </a>
+            <a class="px-btn px-btn--lg px-btn--gold" href="./agenda.html" data-sfx="jump">
+              <img src="./assets/star.svg" alt="" width="18" height="16">MY AGENDA
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+</body>
+</html>
