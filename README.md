@@ -23,11 +23,6 @@
 
 No frameworks, no build step, no tracking. Just HTML, CSS, JavaScript and an unreasonable amount of pink.
 
-```sh
-python3 -m http.server 8000   # then open http://localhost:8000
-npm test                      # the glossary's algorithms keep me honest
-```
-
 How it's put together, how to add a glossary topic: [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
-<p align="center"><sub>All pixel art and blips are homemade. Coins have no cash value.</sub></p>
+<p align="center"><sub>All pixel art and blips are homemade. Coins have no real cash value (sorry lol) but they're fun to collect.</sub></p>
