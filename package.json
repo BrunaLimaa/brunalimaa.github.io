@@ -1,0 +1,9 @@
+{
+  "name": "brunalimaa.github.io",
+  "private": true,
+  "type": "module",
+  "description": "Personal site + CS Glossary. Static files, no build step; this file only runs the tests.",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\""
+  }
+}

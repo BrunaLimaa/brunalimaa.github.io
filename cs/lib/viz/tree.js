@@ -68,7 +68,7 @@ export function layoutTree(root, accessors = {}) {
     if (L) place(L, x - m.dl, depth + 1, k);
     if (R) place(R, x + m.dr, depth + 1, k);
   };
-  place(root, -rootInfo.lo, 0, null);
+  place(root, 0 - rootInfo.lo, 0, null);
 
   const width = rootInfo.hi - rootInfo.lo;
   return { nodes, edges, minX: 0, maxX: width, width, depth: maxDepth };
