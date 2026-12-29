@@ -446,6 +446,7 @@ export function bindBonusBlocks(root = document) {
 export const NAV_ITEMS = [
   { id: 'about', href: 'index.html', label: 'ABOUT', icon: 'assets/star.svg' },
   { id: 'agenda', href: 'agenda.html', label: 'AGENDA', icon: 'assets/heart.svg' },
+  { id: 'glossary', href: 'cs/', label: 'CS', icon: 'assets/sparkle.svg' },
 ];
 
 function skyMarkup() {
