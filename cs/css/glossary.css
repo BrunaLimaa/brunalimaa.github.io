@@ -570,6 +570,7 @@ select.field__input { max-width: 15rem; }
   .notice__doodle { width: 60px; height: 60px; }
   .notice__doodle::after { inset: 9px; }
   .prevnext { grid-template-columns: 1fr; }
+  .draft-banner { flex-direction: column; gap: 0.2rem; }
   .pn--next { grid-column: 1; }
   .lab__caption { flex-direction: column; gap: 0.35rem; }
   .lab__player { justify-content: flex-start; }
