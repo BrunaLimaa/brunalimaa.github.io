@@ -56,7 +56,7 @@ export async function mount(lab) {
   /* ---------- controls ---------- */
   const input = h('input', { id: 'bst-key', class: 'field__input', type: 'number', inputmode: 'numeric', min: String(bst.MIN_KEY), max: String(bst.MAX_KEY), step: '1', placeholder: 'e.g. 42', 'aria-describedby': 'bst-key-help' });
   const opBtn = (op, text, cls = '') => h('button', { type: 'submit', class: `btn ${cls}`, value: op, text });
-  const form = h('form', { class: 'lab-form', 'aria-label': 'Tree operations' },
+  const form = h('form', { class: 'lab-form', 'aria-label': 'Tree operations', novalidate: true },
     h('div', { class: 'field' },
       h('label', { for: 'bst-key', class: 'field__label', text: 'Key' }),
       input,

@@ -28,6 +28,8 @@ export const draftsMode = () => new URLSearchParams(location.search).has('drafts
 const withDrafts = (href) => (draftsMode() && href.startsWith('/cs/') ? `${href}?drafts` : href);
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** Visible and not inside a closed <details> (Chrome keeps layout boxes there). */
+const isShown = (el) => (el.checkVisibility ? el.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }) : el.offsetParent !== null);
 const isTyping = (t) => t instanceof HTMLElement && t.matches('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
 
 function areaStyle(area) {
@@ -154,12 +156,12 @@ function setupSearch(box) {
 /* ------------------------------------------------------------------ */
 function renderSidebar(host, currentId) {
   const drafts = draftsMode();
-  host.innerHTML = `
+  host.innerHTML = `<nav class="sidebar__nav" aria-labelledby="sidebar-title">
     <div class="sidebar__head">
       <p class="sidebar__title" id="sidebar-title">Topics</p>
       <button class="icon-btn sidebar__close" type="button"><span aria-hidden="true">✕</span><span class="sr-only">Close topics menu</span></button>
     </div>
-    <nav class="sidebar__nav" aria-labelledby="sidebar-title"><ul class="sidebar__areas">
+    <ul class="sidebar__areas">
       ${AREAS.map((a) => {
         const topics = TOPICS.filter((t) => t.area === a.id && (t.status !== 'draft' || drafts || t.id === currentId));
         const hasCurrent = topics.some((t) => t.id === currentId);
@@ -184,7 +186,7 @@ function setupDrawer(sidebar, button) {
   document.body.append(scrim);
   let open = false;
 
-  const focusables = () => [...sidebar.querySelectorAll('a[href], button, summary')].filter((el) => el.offsetParent !== null);
+  const focusables = () => [...sidebar.querySelectorAll('a[href], button, summary')].filter(isShown);
   const apply = () => {
     const small = mq.matches;
     sidebar.classList.toggle('is-open', small && open);
@@ -302,6 +304,15 @@ export function renderHome(host) {
     }).join('')}`;
 }
 
+/** Wide code blocks / tables that scroll sideways must be reachable by keyboard. */
+function markScrollables() {
+  for (const el of document.querySelectorAll('.prose pre, .table-wrap')) {
+    if (el.scrollWidth > el.clientWidth + 1) {
+      el.tabIndex = 0;
+    } else if (el.tabIndex === 0) el.removeAttribute('tabindex');
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Entry point                                                         */
 /* ------------------------------------------------------------------ */
@@ -332,5 +343,7 @@ export function initShell() {
   }
   const home = document.getElementById('cs-home');
   if (home) renderHome(home);
+  markScrollables();
+  addEventListener('resize', markScrollables);
   document.documentElement.classList.add('js');
 }

@@ -51,6 +51,8 @@ const h = (tag, props = {}, ...children) => {
   return e;
 };
 
+/** Visible and not inside a closed <details> (Chrome keeps layout boxes there). */
+const isShown = (el) => (el.checkVisibility ? el.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true }) : el.offsetParent !== null);
 const isTyping = (t) => t instanceof HTMLElement && (t.matches('input, textarea, select, [contenteditable=""], [contenteditable="true"]'));
 
 class CsLab extends HTMLElement {
@@ -226,7 +228,7 @@ class CsLab extends HTMLElement {
 
   trapTab(e) {
     const items = [...this.win.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), summary, [tabindex="0"], a[href]')]
-      .filter((x) => x.offsetParent !== null || x === document.activeElement);
+      .filter((x) => isShown(x) || x === document.activeElement);
     if (!items.length) return;
     const first = items[0], last = items[items.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
