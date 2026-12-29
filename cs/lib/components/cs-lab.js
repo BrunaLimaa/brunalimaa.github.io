@@ -67,9 +67,9 @@ class CsLab extends HTMLElement {
     const hintId = `lab-hint-${n}`;
 
     this.btnText = h('button', { type: 'button', class: 'lab__tool', 'aria-pressed': 'false', onclick: () => this.toggleTextView() },
-      h('span', { 'aria-hidden': 'true', text: '☰ ' }), 'Text view');
+      h('span', { 'aria-hidden': 'true', class: 'lab__tool-icon', text: '☰' }), h('span', { class: 'lab__tool-label', text: 'Text view' }));
     this.btnFs = h('button', { type: 'button', class: 'lab__tool', 'aria-pressed': 'false', onclick: () => this.toggleFullscreen() },
-      h('span', { 'aria-hidden': 'true', class: 'lab__fs-icon', text: '⤢' }), h('span', { class: 'lab__fs-label', text: 'Fullscreen' }));
+      h('span', { 'aria-hidden': 'true', class: 'lab__tool-icon lab__fs-icon', text: '⤢' }), h('span', { class: 'lab__tool-label lab__fs-label', text: 'Fullscreen' }));
 
     this.canvas = h('div', { class: 'lab__canvas' });
     this.textView = h('div', { class: 'lab__textview', hidden: true });

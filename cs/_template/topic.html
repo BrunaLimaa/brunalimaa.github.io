@@ -1,0 +1,88 @@
+<!doctype html>
+<!--
+  CS Glossary topic template. To add a topic:
+    1. Copy this file to /cs/<area-id>/<topic-id>/index.html (and add a lab.js next to it if it has a lab).
+    2. Replace every TODO below. Keep paths root-absolute (/cs/...).
+    3. Put the algorithm in /cs/algos/<name>.js (pure, returns { result, trace }) with tests in tests/algos/.
+    4. Add ONE entry to /cs/topics.js with status: "draft" (published after review, with a `reviewed` date).
+    5. Run `npm test`, then open the page with ?drafts to check it.
+  This template is not listed in topics.js, so it never shows up in navigation.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TODO Topic title · CS Glossary</title>
+  <meta name="description" content="TODO one-sentence description.">
+  <meta name="theme-color" content="#fbfaf5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12161e" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/cs/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/cs/css/glossary.css">
+  <script type="module">import { initShell } from '/cs/lib/shell.js'; initShell();</script>
+</head>
+<!-- TODO: data-topic must equal the topic id in topics.js -->
+<body data-page="topic" data-topic="TODO-topic-id">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="cs-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/cs/"><span class="brand__mark" aria-hidden="true">◆</span> CS Glossary</a>
+      <a class="back-link" href="/"><span aria-hidden="true">←</span> Bruna's site</a>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="sidebar" id="cs-sidebar"></div>
+
+    <main class="main" id="main" tabindex="-1">
+      <nav class="breadcrumb" id="cs-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/cs/">CS Glossary</a></li><li><span aria-current="page">TODO Topic title</span></li></ol>
+      </nav>
+
+      <article class="prose">
+        <header class="topic-head">
+          <h1>TODO Topic title</h1>
+          <div class="topic-meta" id="cs-meta"></div>
+        </header>
+
+        <!-- Remove this banner when the topic is published. -->
+        <p class="draft-banner" role="note"><strong>Draft — pending review.</strong>
+          <span>This page has not been checked against its sources yet.</span></p>
+
+        <p class="topic-lead">TODO: one-paragraph definition, with a citation
+          <cs-cite ref="book" loc="§1.2">Book §1.2</cs-cite> and a
+          <cs-term def="TODO short plain-English definition.">term</cs-term>.</p>
+
+        <h2 id="idea"><span class="num">01</span>TODO first section</h2>
+        <p>TODO.</p>
+
+        <!-- Optional lab. src is a module exporting `mount(lab)`; see /cs/lib/components/cs-lab.js for the API. -->
+        <cs-lab id="TODO-lab" label="TODO lab title" src="/cs/TODO-area/TODO-topic/lab.js">
+          <p>The interactive lab needs JavaScript. The text explains the same steps.</p>
+        </cs-lab>
+
+        <cs-callout type="mistake" heading="TODO a common mistake">
+          <p>TODO.</p>
+        </cs-callout>
+
+        <section class="sources-section" aria-labelledby="sources-title">
+          <h2 id="sources-title">Sources</h2>
+          <ol class="sources">
+            <!-- One <li id="src-REF"> per source; <cs-cite ref="REF"> numbers come from this order. -->
+            <li id="src-book" data-short="TODO Author, Short title">TODO Author. <cite>Title</cite>, edition. Publisher, year. Chapter/section.</li>
+          </ol>
+        </section>
+      </article>
+
+      <nav class="prevnext" id="cs-prevnext" aria-label="More topics"></nav>
+
+      <footer class="site-footer">
+        <p>Spotted a mistake? Open an issue on <a href="https://github.com/BrunaLimaa/brunalimaa.github.io">GitHub</a>.</p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

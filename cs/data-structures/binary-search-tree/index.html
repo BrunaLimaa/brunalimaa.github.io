@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binary search tree · CS Glossary</title>
+  <meta name="description" content="Binary search trees: the BST property, search, insert, the three delete cases, in-order traversal and why height matters, with an interactive step-by-step lab.">
+  <meta name="theme-color" content="#fbfaf5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12161e" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/cs/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/cs/css/glossary.css">
+  <script type="module">import { initShell } from '/cs/lib/shell.js'; initShell();</script>
+</head>
+<body data-page="topic" data-topic="binary-search-tree">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="cs-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/cs/"><span class="brand__mark" aria-hidden="true">◆</span> CS Glossary</a>
+      <a class="back-link" href="/"><span aria-hidden="true">←</span> Bruna's site</a>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="sidebar" id="cs-sidebar"></div>
+
+    <main class="main" id="main" tabindex="-1">
+      <nav class="breadcrumb" id="cs-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/cs/">CS Glossary</a></li><li>Data structures</li><li><span aria-current="page">Binary search tree</span></li></ol>
+      </nav>
+
+      <article class="prose">
+        <header class="topic-head">
+          <h1>Binary search tree</h1>
+          <div class="topic-meta" id="cs-meta"><span class="badge badge--draft">Draft — pending review</span></div>
+        </header>
+
+        <p class="draft-banner" role="note"><strong>Draft — pending review.</strong>
+          <span>This page has not been checked against its sources yet. Treat it as a work in progress.</span></p>
+
+        <p class="topic-lead">A <dfn>binary search tree</dfn> (BST) is a binary tree that keeps its keys in order:
+          everything to the left of a node is smaller, everything to the right is larger. That one rule turns every
+          search into a walk down a single path, so search, insert and delete all take time proportional to the
+          tree's <cs-term def="The number of edges on the longest path from the root down to a leaf. A single node has height 0.">height</cs-term>
+          <cs-cite ref="clrs" loc="ch. 12 introduction">CLRS ch. 12</cs-cite>.</p>
+
+        <h2 id="property"><span class="num">01</span>The BST property</h2>
+        <p>Each node stores a key and links to a left and a right child (either may be empty). The tree satisfies the
+          <dfn>binary-search-tree property</dfn>: for every node <code>x</code>, every key in the left
+          <cs-term def="A node together with all of its descendants.">subtree</cs-term> of <code>x</code> is at most
+          <code>x.key</code>, and every key in the right subtree is at least <code>x.key</code>
+          <cs-cite ref="clrs" loc="§12.1">CLRS §12.1</cs-cite>. Sedgewick and Wayne state it with strict inequalities,
+          because their trees hold each key at most once <cs-cite ref="sw" loc="§3.2">Sedgewick &amp; Wayne §3.2</cs-cite>.
+          This page and its lab follow that convention: the tree is a <em>set</em> of distinct keys.</p>
+
+        <cs-callout type="mistake" heading="Checking only parent and child">
+          <p>The rule is about <em>whole subtrees</em>, not just a node's two children. In the tree with root 15,
+            left child 10 and 20 hanging to the right of 10, every parent–child pair looks fine, yet 20 sits in
+            the left subtree of 15, so it is <strong>not</strong> a BST. A correct checker passes down the allowed
+            range (lower and upper bound) as it walks the tree.</p>
+        </cs-callout>
+
+        <p>Read the nodes of a BST from left to right and you get the keys in sorted order. The lab draws trees so
+          that this is literally true on screen: no node is ever drawn to the right of a larger key.</p>
+
+        <cs-lab id="bst-lab" label="BST lab: insert, delete, search, walk" src="/cs/data-structures/binary-search-tree/lab.js">
+          <p>The interactive lab needs JavaScript. Without it, the sections below explain the same steps in words
+            and pseudocode.</p>
+        </cs-lab>
+
+        <h2 id="search"><span class="num">02</span>Search</h2>
+        <p>To look for key <code>k</code>, start at the root and compare. If <code>k</code> equals the node's key you
+          are done; if it is smaller, the BST property says it can only be in the left subtree, so go left; if larger,
+          go right. Reaching an empty link means <code>k</code> is not in the tree. The nodes visited form a single
+          downward path from the root, so search takes <em>O(h)</em> time on a tree of height <em>h</em>
+          <cs-cite ref="clrs" loc="§12.2">CLRS §12.2</cs-cite>.</p>
+<pre><code><span class="k">search</span>(x, k):            <span class="c">// x starts at the root</span>
+  <span class="k">while</span> x ≠ NIL <span class="k">and</span> k ≠ x.key:
+    <span class="k">if</span> k &lt; x.key: x = x.left
+    <span class="k">else</span>:          x = x.right
+  <span class="k">return</span> x                 <span class="c">// NIL if k is absent</span></code></pre>
+        <p>The same walk gives the <dfn>minimum</dfn> (keep going left) and the <dfn>maximum</dfn> (keep going right).
+          The <cs-term def="The node with the smallest key that is larger than a given node's key.">successor</cs-term>
+          of a node with a non-empty right subtree is the minimum of that right subtree; if the right subtree is empty,
+          it is the lowest ancestor whose left child is also an ancestor of the node. Minimum, maximum, successor and
+          predecessor also run in <em>O(h)</em> <cs-cite ref="clrs" loc="§12.2">CLRS §12.2</cs-cite>.</p>
+        <p>Try it: search for 65 in the lab, then for 66. Each comparison is one step of the trace.</p>
+
+        <h2 id="insert"><span class="num">03</span>Insert</h2>
+        <p>Insertion is a search that does not expect to succeed. Walk down from the root exactly as in search,
+          remembering the last node you passed. When you fall off the tree onto an empty link, hang the new node there,
+          as the left or right child of that last node. A new key therefore always becomes a
+          <cs-term def="A node with no children.">leaf</cs-term>, and insertion also runs in <em>O(h)</em>
+          <cs-cite ref="clrs" loc="§12.3">CLRS §12.3</cs-cite>. Knuth presents search and insertion as one combined
+          procedure, Algorithm T <cs-cite ref="knuth" loc="§6.2.2, Algorithm T">Knuth §6.2.2</cs-cite>.</p>
+<pre><code><span class="k">insert</span>(T, k):
+  parent = NIL;  x = T.root
+  <span class="k">while</span> x ≠ NIL:
+    <span class="k">if</span> k == x.key: <span class="k">return</span>   <span class="c">// already present: this page's trees are sets</span>
+    parent = x
+    x = (k &lt; x.key) ? x.left : x.right
+  z = new node(k)
+  <span class="k">if</span> parent == NIL:      T.root = z       <span class="c">// the tree was empty</span>
+  <span class="k">elif</span> k &lt; parent.key:  parent.left = z
+  <span class="k">else</span>:                 parent.right = z</code></pre>
+        <cs-callout type="note" heading="What about duplicate keys?">
+          <p>Pick one policy and use it everywhere. CLRS's insertion sends a key equal to the current node's key into
+            the right subtree <cs-cite ref="clrs" loc="§12.3">CLRS §12.3</cs-cite>. In Sedgewick and Wayne's symbol table,
+            inserting an existing key replaces its value instead of adding a node <cs-cite ref="sw" loc="§3.2">Sedgewick &amp; Wayne §3.2</cs-cite>.
+            The lab, like the pseudocode above, ignores a key that is already there and tells you so.</p>
+        </cs-callout>
+
+        <h2 id="delete"><span class="num">04</span>Delete: three cases</h2>
+        <p>Deleting a node <code>z</code> must leave a valid BST. CLRS split it into three cases
+          <cs-cite ref="clrs" loc="§12.3">CLRS §12.3</cs-cite>:</p>
+        <ol>
+          <li><strong>No children.</strong> Just remove <code>z</code>: its parent's link becomes empty.</li>
+          <li><strong>One child.</strong> Lift the child, with its whole subtree, into <code>z</code>'s place.</li>
+          <li><strong>Two children.</strong> Find <code>z</code>'s successor <code>y</code>, the minimum of
+            <code>z</code>'s right subtree, and put <code>y</code> in <code>z</code>'s position. Because <code>y</code> is
+            a minimum, it has <strong>no left child</strong>, so removing it from where it was is itself an easy case.</li>
+        </ol>
+        <p>The code is built on a helper, <code>TRANSPLANT(u, v)</code>, which replaces the subtree rooted at
+          <code>u</code> with the subtree rooted at <code>v</code> in <code>u</code>'s parent. Case 3 then splits in two:
+          if <code>y</code> is <code>z</code>'s own right child, <code>y</code> moves straight up and adopts
+          <code>z</code>'s left subtree; otherwise <code>y</code> is first replaced by its own right child, then takes
+          over both of <code>z</code>'s subtrees <cs-cite ref="clrs" loc="§12.3 (TREE-DELETE, TRANSPLANT)">CLRS §12.3</cs-cite>.
+          Like CLRS, the lab moves the successor <em>node</em> into <code>z</code>'s place rather than copying its key.</p>
+<pre><code><span class="k">delete</span>(T, z):
+  <span class="k">if</span> z.left == NIL:   transplant(T, z, z.right)    <span class="c">// no left child (covers leaves)</span>
+  <span class="k">elif</span> z.right == NIL: transplant(T, z, z.left)     <span class="c">// only a left child</span>
+  <span class="k">else</span>:
+    y = minimum(z.right)                           <span class="c">// successor, has no left child</span>
+    <span class="k">if</span> y ≠ z.right:
+      transplant(T, y, y.right)                    <span class="c">// y's right child takes y's place</span>
+      y.right = z.right;  y.right.parent = y
+    transplant(T, z, y)                            <span class="c">// y takes z's place</span>
+    y.left = z.left;  y.left.parent = y</code></pre>
+        <p>Delete costs <em>O(h)</em> as well: finding <code>z</code> and its successor are both downward walks, and the
+          relinking is constant work <cs-cite ref="clrs" loc="§12.3">CLRS §12.3</cs-cite>. In the lab, load the
+          <em>Delete practice</em> preset and delete <code>20</code> (no children), <code>40</code> (one child),
+          <code>70</code> (successor is the right child) and <code>50</code> (successor deeper down). The deeper case
+          shows the successor lifted out above the tree before it drops into place.</p>
+        <p>Sedgewick and Wayne call this successor-based method <dfn>Hibbard deletion</dfn>. They note that it is
+          asymmetric (it always takes the successor, never the predecessor) and that long random sequences of
+          insertions and deletions tend to make the tree less balanced
+          <cs-cite ref="sw" loc="§3.2, deletion">Sedgewick &amp; Wayne §3.2</cs-cite>.</p>
+
+        <h2 id="traversals"><span class="num">05</span>Traversals</h2>
+        <p>An <dfn>in-order walk</dfn> visits a node's left subtree, then the node, then its right subtree. Applied to
+          the root of a BST, it outputs every key in sorted order, and it takes <em>Θ(n)</em> time on <em>n</em> nodes
+          <cs-cite ref="clrs" loc="§12.1">CLRS §12.1</cs-cite>. A <dfn>preorder walk</dfn> visits the node before its
+          subtrees, and a <dfn>postorder walk</dfn> visits it after them <cs-cite ref="clrs" loc="§12.1">CLRS §12.1</cs-cite>.</p>
+        <p>Press <em>In-order walk</em> in the lab to watch the output grow in sorted order. The lab's share link stores
+          the keys in preorder: inserting them in that order rebuilds exactly the same shape, since every node is
+          inserted before anything below it.</p>
+
+        <h2 id="height"><span class="num">06</span>Height is everything</h2>
+        <p>Every operation above walks one root-to-leaf path, so its cost is <em>O(h)</em>. How big is <em>h</em>?
+          It depends entirely on the shape of the tree, which depends on the order the keys arrived in.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Shape</th><th scope="col">Height</th><th scope="col">Search / insert / delete</th></tr></thead>
+            <tbody>
+              <tr><td>Complete (as bushy as possible)</td><td>⌊log₂ n⌋</td><td>Θ(log n) in the worst case <cs-cite ref="clrs" loc="ch. 12 introduction">CLRS ch. 12</cs-cite></td></tr>
+              <tr><td>Built from keys in random order</td><td>small on average</td><td>about 2 ln n ≈ 1.39 log₂ n compares on average <cs-cite ref="sw" loc="§3.2, Propositions C and D">Sedgewick &amp; Wayne §3.2</cs-cite></td></tr>
+              <tr><td>Linear chain (degenerate)</td><td>n − 1</td><td>Θ(n) in the worst case <cs-cite ref="clrs" loc="ch. 12 introduction">CLRS ch. 12</cs-cite></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A chain is not some exotic corner case: inserting keys that are already sorted produces exactly that,
+          because each new key is larger than everything so far and goes to the far right
+          <cs-cite ref="sw" loc="§3.2, analysis">Sedgewick &amp; Wayne §3.2</cs-cite>. Load the <em>Sorted insert order</em>
+          preset and compare its height with the <em>Balanced</em> preset: same seven keys, height 6 instead of 2.</p>
+
+        <h2 id="balanced"><span class="num">07</span>Why balanced trees exist</h2>
+        <p>Real inputs are often sorted or nearly sorted, so a plain BST can degrade to a slow linked list exactly when
+          you need it. <dfn>Balanced</dfn> search trees fix that by restructuring the tree as it changes, so the height
+          stays logarithmic whatever the insertion order. A red-black tree with <em>n</em> internal nodes, for example,
+          has height at most 2 log₂(n + 1) <cs-cite ref="clrs" loc="§13.1">CLRS §13.1</cs-cite>; Sedgewick and Wayne
+          build their balanced trees from 2-3 trees <cs-cite ref="sw3" loc="§3.3">Sedgewick &amp; Wayne §3.3</cs-cite>.
+          The <strong>Red-black tree</strong> topic (coming soon) will use this same lab, with rotations and recolouring
+          shown step by step.</p>
+
+        <h2 id="mistakes"><span class="num">08</span>Common mistakes</h2>
+        <cs-callout type="mistake" heading="Assuming every BST is O(log n)">
+          <p>The guarantee is O(h). Logarithmic height needs balanced input or a balancing scheme; a sorted input
+            gives a chain <cs-cite ref="clrs" loc="ch. 12 introduction">CLRS ch. 12</cs-cite>.</p>
+        </cs-callout>
+        <cs-callout type="mistake" heading="Losing the successor's right child">
+          <p>When the successor is deeper than <code>z</code>'s right child, it may still have a <em>right</em> child.
+            That subtree must move up into the successor's old spot before the successor moves
+            <cs-cite ref="clrs" loc="§12.3">CLRS §12.3</cs-cite>. Delete 50 in the <em>Delete practice</em> preset and
+            watch 65.</p>
+        </cs-callout>
+        <cs-callout type="mistake" heading="“The successor is the right child”">
+          <p>Only sometimes. It is the <em>leftmost</em> node of the right subtree, which is the right child only when
+            that child has no left child <cs-cite ref="clrs" loc="§12.2">CLRS §12.2</cs-cite>.</p>
+        </cs-callout>
+        <cs-callout type="mistake" heading="Deep recursion on degenerate trees">
+          <p>A recursive search or insert goes one call deeper per level, so on a chain of n nodes it nests n calls.
+            The iterative loop above uses constant extra space; CLRS give both versions and note the iterative one is
+            usually more efficient <cs-cite ref="clrs" loc="§12.2">CLRS §12.2</cs-cite>.</p>
+        </cs-callout>
+
+        <h2 id="lab-notes"><span class="num">09</span>About the lab</h2>
+        <p>The lab runs the same code that the test suite checks: after every random insert, delete and search, the tests
+          confirm the BST property, compare against a sorted-set reference, and validate every frame of the trace.
+          Trees are drawn with a tidy layout in the style of Reingold and Tilford, where each parent is centred over its
+          children <cs-cite ref="rt">Reingold &amp; Tilford 1981</cs-cite>, with one extra rule
+          (left subtrees stay strictly left of their parent) so the horizontal order always matches the sorted order.</p>
+
+        <section class="sources-section" aria-labelledby="sources-title">
+          <h2 id="sources-title">Sources</h2>
+          <ol class="sources">
+            <li id="src-clrs" data-short="Cormen, Leiserson, Rivest &amp; Stein, Introduction to Algorithms, 4th ed.">
+              Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest and Clifford Stein.
+              <cite>Introduction to Algorithms</cite>, 4th edition. MIT Press, 2022. Chapter 12, “Binary Search Trees”
+              (§12.1–12.3), and §13.1.</li>
+            <li id="src-sw" data-short="Sedgewick &amp; Wayne, Algorithms, 4th ed.">
+              Robert Sedgewick and Kevin Wayne. <cite>Algorithms</cite>, 4th edition. Addison-Wesley, 2011.
+              §3.2, “Binary Search Trees”. Companion site: <a href="https://algs4.cs.princeton.edu/32bst/">algs4.cs.princeton.edu/32bst</a>.</li>
+            <li id="src-sw3" data-short="Sedgewick &amp; Wayne, Algorithms, 4th ed., §3.3">
+              Robert Sedgewick and Kevin Wayne. <cite>Algorithms</cite>, 4th edition. Addison-Wesley, 2011.
+              §3.3, “Balanced Search Trees”.</li>
+            <li id="src-knuth" data-short="Knuth, The Art of Computer Programming, vol. 3">
+              Donald E. Knuth. <cite>The Art of Computer Programming, Volume 3: Sorting and Searching</cite>, 2nd edition.
+              Addison-Wesley, 1998. §6.2.2, “Binary Tree Searching”.</li>
+            <li id="src-rt" data-short="Reingold &amp; Tilford, Tidier Drawings of Trees (1981)">
+              Edward M. Reingold and John S. Tilford. “Tidier Drawings of Trees”. <cite>IEEE Transactions on Software
+              Engineering</cite> SE-7(2), 1981, pp. 223–228.</li>
+          </ol>
+        </section>
+      </article>
+
+      <nav class="prevnext" id="cs-prevnext" aria-label="More topics"></nav>
+
+      <footer class="site-footer">
+        <p>Spotted a mistake? Open an issue on <a href="https://github.com/BrunaLimaa/brunalimaa.github.io">GitHub</a>.</p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

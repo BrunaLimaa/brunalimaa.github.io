@@ -167,9 +167,8 @@ function renderSidebar(host, currentId) {
           <details ${hasCurrent || !currentId ? 'open' : ''}>
             <summary>${doodle(a, 'doodle--sm')}<span>${esc(a.title)}</span></summary>
             <ul class="sidebar__topics">
-              ${topics.map((t) => t.status === 'soon'
-                ? `<li><span class="sidebar__soon">${esc(t.title)} <span class="sr-only">(coming soon)</span><span class="sidebar__tag" aria-hidden="true">soon</span></span></li>`
-                : `<li><a href="${withDrafts(t.path)}"${t.id === currentId ? ' aria-current="page"' : ''}>${esc(t.title)}${t.status === 'draft' ? ' <span class="sidebar__tag sidebar__tag--draft">draft</span>' : ''}</a></li>`).join('')}
+              ${topics.filter((t) => t.status !== 'soon').map((t) => `<li><a href="${withDrafts(t.path)}"${t.id === currentId ? ' aria-current="page"' : ''}>${esc(t.title)}${t.status === 'draft' ? ' <span class="sidebar__tag sidebar__tag--draft">draft</span>' : ''}</a></li>`).join('')}
+              ${topics.some((t) => t.status === 'soon') ? `<li><a class="sidebar__soon" href="${withDrafts(`/cs/#area-${a.id}`)}">${topics.filter((t) => t.status === 'soon').length} coming soon</a></li>` : ''}
             </ul>
           </details>
         </li>`;

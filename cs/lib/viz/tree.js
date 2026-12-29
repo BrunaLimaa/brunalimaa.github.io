@@ -141,7 +141,7 @@ export class TreeView {
 
   metrics() {
     const compact = this.container.clientWidth < 520;
-    return compact ? { r: 16, unit: 38, level: 58, pad: 26 } : { r: 19, unit: 46, level: 66, pad: 32 };
+    return compact ? { r: 17, unit: 42, level: 62, pad: 28 } : { r: 21, unit: 58, level: 76, pad: 36 };
   }
 
   /** frame: { tree, highlight?: {nodes, edges, path}, floating?: [{key, anchor}] } */
