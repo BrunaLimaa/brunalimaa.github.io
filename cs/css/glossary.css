@@ -201,7 +201,7 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
   .page { grid-template-columns: minmax(0, 1fr); }
   .drawer-btn { display: inline-grid; }
   .sidebar {
-    position: fixed; z-index: 80; top: 0; left: 0; bottom: 0; height: auto; width: min(320px, 86vw);
+    position: fixed; z-index: 80; top: 0; left: 0; bottom: 0; height: auto; align-self: stretch; width: min(320px, 86vw);
     background: var(--paper); border-right: 2.5px solid var(--line); box-shadow: 6px 0 0 var(--shadow-c);
     transform: translateX(calc(-100% - 12px)); visibility: hidden; transition: transform 0.28s ease, visibility 0s 0.28s;
   }
@@ -562,4 +562,15 @@ select.field__input { max-width: 15rem; }
   .site-header, .sidebar, cs-lab, .prevnext { display: none !important; }
   .page { display: block; }
   body { background: none; }
+}
+
+/* ---------- small-screen refinements ---------- */
+@media (max-width: 559.98px) {
+  .notice { flex-direction: column; align-items: flex-start; gap: 0.8rem; padding: 1rem; }
+  .notice__doodle { width: 60px; height: 60px; }
+  .notice__doodle::after { inset: 9px; }
+  .prevnext { grid-template-columns: 1fr; }
+  .pn--next { grid-column: 1; }
+  .lab__caption { flex-direction: column; gap: 0.35rem; }
+  .lab__player { justify-content: flex-start; }
 }
