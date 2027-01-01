@@ -19,6 +19,9 @@ const SLIP_DEFAULT = 0.2;
 const HISTORY_MAX = 5000;
 const STEP_REWARDS = [0.1, 0, -0.01, -0.04, -0.1, -1];
 const { fmt, fmtParam, fmtSigned, ACTIONS } = ql;
+/** Compact numbers for inside the grid: fewer decimals as values grow. */
+const fmtCell = (v) => fmt(v, Math.abs(v) >= 99.95 ? 0 : Math.abs(v) >= 9.995 ? 1 : 2);
+const fmtCellSigned = (v) => (v > 0 ? `+${fmtCell(v)}` : fmtCell(v));
 
 const h = (tag, props = {}, ...children) => {
   const e = document.createElement(tag);
@@ -240,7 +243,7 @@ export async function mount(lab) {
     const intro = {
       classic: 'The classic 4×3 world: reach the goal (+1), avoid the pit (−1), every other move costs 0.04.',
       cliff: 'Cliff walk: every move costs 1, stepping off the cliff costs 100 and ends the episode.',
-      maze: 'A small maze with a pit next to the short route. Try it slippery.',
+      maze: 'A small maze: the goal is ten moves away, and a pit waits at the end of the tempting bottom-left corridor.',
       blank: 'A blank room for editing: press Edit grid and build your own world.',
     }[preset];
     lab.load([restFrame(announce ? `Loaded "${P.label}". ${intro} Press Play 1 episode.` : `${intro} Press Play 1 episode to watch the agent learn.`)], { autoplay: false });
@@ -312,7 +315,7 @@ export async function mount(lab) {
       lab.canvas.setAttribute('role', 'application');
       lab.canvas.setAttribute('aria-roledescription', 'grid editor');
       lab.canvas.setAttribute('aria-describedby', 'ql-edit-hint');
-      lab.canvas.focus({ preventScroll: true });
+      lab.canvas.focus();
       announceCursor('Edit mode on.');
     } else {
       lab.canvas.removeAttribute('tabindex');
@@ -400,12 +403,12 @@ export async function mount(lab) {
       scale: M || 1,
       arrows: (s) => (ql.isDecision(world, s) ? ql.greedyActions(Qv, s, 1e-12) : []),
       ghostArrows: (s) => (showOptimal && ql.isDecision(world, s) ? optimal.policy[s] : []),
-      badge: (s) => (world.cells[s] === 'G' ? fmtSigned(world.goalReward) : world.cells[s] === 'P' ? fmtSigned(world.pitReward) : null),
+      badge: (s) => (world.cells[s] === 'G' ? fmtCellSigned(world.goalReward) : world.cells[s] === 'P' ? fmtCellSigned(world.pitReward) : null),
       agent: editing ? null : frame.agent,
       agentMood: mood,
       marks: editing ? {} : { from: hl.cell ?? null, to: hl.next ?? null, wedge: hl.q || null },
       cursor: editing ? cursor : null,
-      fmt: (v) => fmt(v),
+      fmt: fmtCell,
       title: `Gridworld, ${world.rows} rows by ${world.cols} columns. Agent at ${ql.cellName(world, frame.agent)}. ${view === 'v' ? 'Cells coloured by state value.' : 'Each cell shows four action values.'} Greedy policy matches the optimal one in ${agree.match} of ${agree.total} cells. Use Text view for the numbers.`,
     }, { duration });
   }

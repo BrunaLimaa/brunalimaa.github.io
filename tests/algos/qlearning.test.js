@@ -284,6 +284,13 @@ describe('value iteration and convergence', () => {
     assert.ok(!vi.policy[idx(w, 0, 2)].includes(RIGHT), 'the optimal policy never steps into the goal');
   });
 
+  test('slippery moves change the optimal policy of the 4×3 world at γ = 0.95: (2,1) turns from → to ←', () => {
+    const det = ql.valueIteration(classic(), 0.95), slip = ql.valueIteration(classic({ slip: 0.2 }), 0.95);
+    const w = classic();
+    assert.deepEqual([...det.policy[idx(w, 2, 1)]], [RIGHT]);
+    assert.deepEqual([...slip.policy[idx(w, 2, 1)]], [LEFT]);
+  });
+
   test('Q-learning with random exploration reaches Q* on the deterministic 4×3 world (off-policy)', () => {
     const w = classic();
     const vi = ql.valueIteration(w, 0.9);

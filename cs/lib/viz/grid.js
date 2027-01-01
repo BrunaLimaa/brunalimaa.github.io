@@ -62,7 +62,8 @@ export function triangles({ x, y, size }) {
 export function wedgeLabelPos({ x, y, size }, dir) {
   const cx = x + size / 2, cy = y + size / 2;
   const [dx, dy] = DIRS[dir];
-  return [cx + dx * size * 0.3, cy + dy * size * 0.3];
+  const k = dx ? 0.3 : 0.31; // side labels are wider than they are tall
+  return [cx + dx * size * k, cy + dy * size * k];
 }
 
 export function cellAt(lay, px, py) {
@@ -162,7 +163,7 @@ export class GridView {
 
     this.gCells = el('g', { class: 'grid-view__cells' });
     this.cellEls = [];
-    const numFs = Math.max(9, Math.min(13, lay.size * 0.135));
+    const numFs = Math.max(9, Math.min(11.5, lay.size * 0.108));
     for (const cell of lay.cells) {
       const type = scene.cells[cell.s];
       const g = el('g', { class: `gcell gcell--${{ '.': 'empty', '#': 'wall', G: 'goal', P: 'pit', S: 'start' }[type]}` });
@@ -207,7 +208,7 @@ export class GridView {
     this.markWedge = el('polygon', { class: 'gmark gmark--wedge' });
     this.cursorEl = el('rect', { class: 'gmark gmark--cursor', rx: 5 });
     this.gMarks.append(this.markFrom, this.markTo, this.markWedge, this.cursorEl);
-    this.agentEl = buildAgent(lay.size);
+    this.agentEl = buildAgent(lay.size >= 76 ? lay.size * 0.8 : lay.size);
     this.svg.append(gLabels, this.gCells, this.gGrid, this.gArrows, this.gMarks, this.agentEl);
     this.agentPos = null;
   }
@@ -224,7 +225,7 @@ export class GridView {
 
     for (const cell of lay.cells) {
       const rec = this.cellEls[cell.s];
-      if (rec.badge) rec.badge.textContent = scene.badge?.(cell.s) ?? '';
+      if (rec.badge) rec.badge.textContent = lay.size >= 44 ? scene.badge?.(cell.s) ?? '' : '';
       if (!rec.wedges) continue;
       const q = scene.values4?.(cell.s) || null;
       if (scene.mode === 'v') {
@@ -242,12 +243,13 @@ export class GridView {
 
     // arrows: ghost (optimal) below, solid (greedy) on top
     this.gArrows.replaceChildren();
-    const len = lay.size * (showNums && scene.mode !== 'v' ? 0.3 : 0.42);
+    const len = lay.size * (showNums && scene.mode !== 'v' ? 0.2 : 0.42);
     for (const cell of lay.cells) {
       const cx = cell.x + cell.size / 2, cy = cell.y + cell.size / 2;
+      // the optimal outline is drawn around the centre, larger than the solid arrow: when the two agree the
+      // solid arrow sits inside its outline; when they disagree the outline points elsewhere
       for (const d of scene.ghostArrows?.(cell.s) || []) {
-        const [dx, dy] = DIRS[d];
-        this.gArrows.append(el('polygon', { class: 'garrow garrow--ghost', points: ptsAttr(arrowPoints(d, cx + dx * lay.size * 0.2, cy + dy * lay.size * 0.2, len * 0.78)) }));
+        this.gArrows.append(el('polygon', { class: 'garrow garrow--ghost', points: ptsAttr(arrowPoints(d, cx, cy, len * 1.38)) }));
       }
       const solid = scene.arrows?.(cell.s) || [];
       if (solid.length === 4) this.gArrows.append(el('circle', { class: 'garrow garrow--none', cx, cy, r: Math.max(2.5, lay.size * 0.05) }));

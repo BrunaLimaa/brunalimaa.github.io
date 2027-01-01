@@ -120,7 +120,7 @@
         <p>If <em>s′</em> is terminal there is no future, so the target is just <em>r</em>: the algorithm fixes
           Q(terminal, ·) = 0 <cs-cite ref="sb" loc="§6.5 (algorithm box)">Sutton &amp; Barto §6.5</cs-cite>.</p>
 <pre><code><span class="k">Q-learning</span>(α, γ, ε):
-  Q(s, a) ← 0 for every state and action        <span class="c">// any start works; terminal entries must stay 0</span>
+  Q(s, a) ← 0 for every s, a     <span class="c">// any start works, but Q(terminal, ·) stays 0</span>
   <span class="k">repeat</span> for each episode:
     s ← start state
     <span class="k">while</span> s is not terminal <span class="k">and</span> the step limit is not reached:
@@ -243,14 +243,15 @@
               <tr><td>Step reward</td><td>Reward for every ordinary move. A small cost encourages short paths.</td><td>Classic world with
                 0 vs −0.04 vs −1.</td></tr>
               <tr><td>Slip probability</td><td>How random the environment is; it changes the <em>optimal</em> policy, not just the
-                learning.</td><td>Maze, slippery: the short route runs past the pit.</td></tr>
+                learning.</td><td>Classic world with γ = 0.95 and the optimal
+                overlay on: tick Slippery and the optimal arrow at (2,1) turns from → to ←, the long way round, away from the pit.</td></tr>
             </tbody>
           </table>
         </div>
 
         <h2 id="limits"><span class="num">10</span>Limits, and where to go next</h2>
         <p><strong>The table blows up.</strong> Tabular Q-learning needs one entry per state–action pair and must visit
-          each of them many times. A 4×3 grid has 9 open cells and 36 entries; a game whose state is a screen of pixels has
+          each of them many times. The 4×3 world has 9 cells where the robot can act, so 36 entries; a game whose state is a screen of pixels has
           more states than could ever be listed. Sutton and Barto treat the table-based methods as the first part of their
           book and then replace the table with a parameterised function that generalises between similar states
           <cs-cite ref="sb" loc="ch. 9">Sutton &amp; Barto ch. 9</cs-cite>.</p>
