@@ -192,6 +192,8 @@ export function fmt(x, d = 2) {
   const s = Math.abs(x) < 0.5 * 10 ** -d ? (0).toFixed(d) : Math.abs(x).toFixed(d);
   return x < 0 && s !== (0).toFixed(d) ? `−${s}` : s;
 }
+/** Parameters (α, γ, ε) without trailing zeros: 0.5, 0.9, 0.05. */
+export const fmtParam = (x) => String(Number(x.toFixed(3)));
 export const fmtSigned = (x, d = 2) => (x > 0 ? `+${fmt(x, d)}` : fmt(x, d));
 export const cellName = (world, s) => { const [r, c] = rc(world, s); return `(${r},${c})`; };
 const qName = (world, s, a) => { const [r, c] = rc(world, s); return `Q(${r},${c},${ACTIONS[a].arrow})`; };
@@ -228,7 +230,7 @@ export function runEpisode(world, Q0, params, rng, { episode = 1, trace: wantTra
   if (wantTrace) {
     trace.push(freezeFrame({ kind: 'start', Q: Object.freeze(Q.slice()), agent: s, episode, step: 0, epsilon, ret: 0,
       highlight: { cell: s },
-      message: `Episode ${episode} starts at ${cellName(world, s)}. ε = ${fmt(epsilon)}: explore with probability ${fmt(epsilon)}, otherwise take the greedy action.` }));
+      message: `Episode ${episode} starts at ${cellName(world, s)}. ε = ${fmtParam(epsilon)}: explore with probability ${fmtParam(epsilon)}, otherwise take the greedy action.` }));
   }
   if (isTerminal(world, s)) outcome = world.cells[s] === 'G' ? 'goal' : 'pit';
   while (!isTerminal(world, s) && steps < maxSteps) {
@@ -248,8 +250,8 @@ export function runEpisode(world, Q0, params, rng, { episode = 1, trace: wantTra
       const slip = env.slipped ? `, slip ${ACTIONS[env.dir].arrow}` : '';
       const what = env.done ? (world.cells[env.next] === 'G' ? ' (goal)' : ' (pit)') : '';
       const formula = env.done
-        ? `${qName(world, s, a)} ← ${fmt(old)} + ${fmt(alpha)}·[${fmt(env.reward)} − ${fmt(old)}] = ${fmt(u.value)} (terminal: no bootstrap)`
-        : `${qName(world, s, a)} ← ${fmt(old)} + ${fmt(alpha)}·[${fmt(env.reward)} + ${fmt(gamma)}·${fmt(mx)} − ${fmt(old)}] = ${fmt(u.value)}`;
+        ? `${qName(world, s, a)} ← ${fmt(old)} + ${fmtParam(alpha)}·[${fmt(env.reward)} − ${fmt(old)}] = ${fmt(u.value)} (terminal: no bootstrap)`
+        : `${qName(world, s, a)} ← ${fmt(old)} + ${fmtParam(alpha)}·[${fmt(env.reward)} + ${fmtParam(gamma)}·${fmt(mx)} − ${fmt(old)}] = ${fmt(u.value)}`;
       trace.push(freezeFrame({ kind: 'step', Q: Object.freeze(Q.slice()), agent: env.next, episode, step: steps, epsilon, ret,
         highlight: { cell: s, next: env.next, action: a, dir: env.dir, q: { s, a }, explored: pick.explored, slipped: env.slipped, tdError: u.tdError, outcome: env.done ? world.cells[env.next] : null },
         message: `${how}: at ${cellName(world, s)} try ${ACTIONS[a].arrow}${slip}, ${where}${what}, r = ${fmt(env.reward)}. ${formula}` }));
