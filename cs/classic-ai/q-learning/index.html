@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Q-learning · CS Glossary</title>
+  <meta name="description" content="Q-learning from the ground up: agents, rewards and returns, the Bellman optimality equation, the update rule worked by hand, ε-greedy exploration, on- vs off-policy, convergence and limits, with an interactive gridworld lab.">
+  <meta name="theme-color" content="#fbfaf5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12161e" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/cs/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/cs/css/glossary.css">
+  <script type="module">import { initShell } from '/cs/lib/shell.js'; initShell();</script>
+</head>
+<body data-page="topic" data-topic="q-learning">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="cs-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/cs/"><span class="brand__mark" aria-hidden="true">◆</span> CS Glossary</a>
+      <a class="back-link" href="/"><span aria-hidden="true">←</span> Bruna's site</a>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="sidebar" id="cs-sidebar"></div>
+
+    <main class="main" id="main" tabindex="-1">
+      <nav class="breadcrumb" id="cs-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/cs/">CS Glossary</a></li><li>Classic AI</li><li><span aria-current="page">Q-learning</span></li></ol>
+      </nav>
+
+      <article class="prose">
+        <header class="topic-head">
+          <h1>Q-learning</h1>
+          <div class="topic-meta" id="cs-meta"><span class="badge badge--draft">Draft — pending review</span></div>
+        </header>
+
+        <p class="draft-banner" role="note"><strong>Draft — pending review.</strong>
+          <span>This page has not been checked against its sources yet. Treat it as a work in progress.</span></p>
+
+        <p class="topic-lead"><dfn>Q-learning</dfn> is a way for an agent to learn good behaviour from trial and error
+          alone. It keeps a table of numbers <code>Q(s, a)</code>, one per situation and choice, estimating how much
+          total reward the agent will collect if it takes action <code>a</code> in state <code>s</code> and behaves well
+          afterwards. After every single move it nudges one entry towards the reward it just saw plus its own estimate
+          of what comes next. It needs no model of how the world works, and under the right conditions the table
+          converges to the optimal values <cs-cite ref="sb" loc="§6.5">Sutton &amp; Barto §6.5</cs-cite>
+          <cs-cite ref="wd" loc="convergence theorem">Watkins &amp; Dayan 1992</cs-cite>. It was introduced by
+          Chris Watkins in his 1989 PhD thesis <cs-cite ref="watkins">Watkins 1989</cs-cite>.</p>
+
+        <h2 id="setting"><span class="num">01</span>The reinforcement-learning setting</h2>
+        <p>Reinforcement learning (RL) studies an <dfn>agent</dfn> that interacts with an <dfn>environment</dfn> in
+          discrete time steps. At each step the agent observes the current <dfn>state</dfn> <em>s</em>, picks an
+          <dfn>action</dfn> <em>a</em>, and the environment answers with a numeric <dfn>reward</dfn> <em>r</em> and a
+          next state <em>s′</em> <cs-cite ref="sb" loc="§3.1">Sutton &amp; Barto §3.1</cs-cite>. Nobody tells the agent
+          which action was right; it only sees rewards, which may arrive long after the choices that earned them.</p>
+        <ul>
+          <li>A <dfn>policy</dfn> π is the agent's way of behaving: a rule that maps each state to an action, or to
+            probabilities over actions <cs-cite ref="sb" loc="§3.5">Sutton &amp; Barto §3.5</cs-cite>.</li>
+          <li>Many tasks break into <dfn>episodes</dfn>: runs that start somewhere and end in a
+            <cs-term def="A state that ends the episode. Nothing happens after it, so its future value is zero.">terminal state</cs-term>,
+            like a game that is won or lost <cs-cite ref="sb" loc="§3.3">Sutton &amp; Barto §3.3</cs-cite>.</li>
+          <li>The goal is expressed <em>only</em> through rewards: the agent tries to maximise the total reward it
+            receives over time, not the reward of the next step <cs-cite ref="sb" loc="§3.2">Sutton &amp; Barto §3.2</cs-cite>.</li>
+        </ul>
+        <p>In the lab below the environment is a <dfn>gridworld</dfn>: the state is the cell the robot stands on, the
+          actions are the four moves ↑ → ↓ ←, walls block movement, and two kinds of cell end the episode, a goal and a
+          pit. This is the classic small example used by Russell and Norvig
+          <cs-cite ref="aima" loc="ch. 17 (the 4×3 world)">Russell &amp; Norvig ch. 17</cs-cite>.</p>
+
+        <h2 id="mdp"><span class="num">02</span>MDPs, returns and discounting</h2>
+        <p>The standard model of such an environment is a finite <dfn>Markov decision process</dfn> (MDP): a set of
+          states, a set of actions, and probabilities <em>p</em>(<em>s′</em>, <em>r</em> | <em>s</em>, <em>a</em>) of
+          each next state and reward given the current state and action. "Markov" means those probabilities depend
+          only on the current state and action, not on how the agent got there
+          <cs-cite ref="sb" loc="§3.1">Sutton &amp; Barto §3.1</cs-cite>. The classic 4×3 world is made
+          <em>stochastic</em> this way: the intended move happens with probability 0.8, and with probability 0.1 each
+          the robot slips to one of the two perpendicular directions
+          <cs-cite ref="aima" loc="ch. 17">Russell &amp; Norvig ch. 17</cs-cite>. Tick <em>Slippery</em> in the lab to
+          get exactly that model.</p>
+        <p>What the agent maximises is the <dfn>return</dfn>, the discounted sum of future rewards
+          <cs-cite ref="sb" loc="§3.3">Sutton &amp; Barto §3.3</cs-cite>:</p>
+<pre><code>G<sub>t</sub> = r<sub>t+1</sub> + γ·r<sub>t+2</sub> + γ²·r<sub>t+3</sub> + …     <span class="c">// 0 ≤ γ ≤ 1</span></code></pre>
+        <p>The <dfn>discount factor</dfn> γ says how much a reward one step later is worth compared with one now. With
+          γ = 0 the agent is completely short-sighted; as γ approaches 1 it weighs the far future almost as much as the
+          present. For tasks that never end, γ &lt; 1 keeps the infinite sum finite
+          <cs-cite ref="sb" loc="§3.3">Sutton &amp; Barto §3.3</cs-cite>. Discounting also makes
+          <em>sooner</em> better: reaching a +1 goal in 5 steps is worth more than reaching it in 9.</p>
+
+        <h2 id="bellman"><span class="num">03</span>Action values and the Bellman optimality equation</h2>
+        <p>The <dfn>action-value function</dfn> <em>q</em><sub>π</sub>(<em>s</em>, <em>a</em>) is the expected return
+          from taking action <em>a</em> in state <em>s</em> and following π afterwards. The <em>optimal</em> action-value
+          function <em>q</em><sub>*</sub> is the best achievable over all policies
+          <cs-cite ref="sb" loc="§3.5–3.6">Sutton &amp; Barto §3.5–3.6</cs-cite>. It satisfies the
+          <dfn>Bellman optimality equation</dfn> <cs-cite ref="sb" loc="§3.6">Sutton &amp; Barto §3.6</cs-cite>:</p>
+<pre><code>q<sub>*</sub>(s, a) = E[ r + γ · max<sub>a′</sub> q<sub>*</sub>(s′, a′) ]     <span class="c">// expectation over s′ and r, given s and a</span></code></pre>
+        <p>In words: the value of doing <em>a</em> now is the reward you get plus the discounted value of acting
+          optimally from wherever you land. Once you know <em>q</em><sub>*</sub>, acting optimally is easy: in every
+          state pick an action with the largest <em>q</em><sub>*</sub>(<em>s</em>, <em>a</em>); no look-ahead is needed
+          <cs-cite ref="sb" loc="§3.6">Sutton &amp; Barto §3.6</cs-cite>.</p>
+        <p>If you <em>know</em> the probabilities <em>p</em>, you can solve the equation directly by
+          <dfn>value iteration</dfn>: start from any guess and repeatedly replace every value with the right-hand side
+          <cs-cite ref="sb" loc="§4.4">Sutton &amp; Barto §4.4</cs-cite>. The lab does exactly this behind the scenes to
+          draw the <em>optimal policy overlay</em> and to measure how far the learner still is from
+          <em>q</em><sub>*</sub>. The learner itself never sees <em>p</em>.</p>
+
+        <h2 id="update"><span class="num">04</span>The Q-learning update</h2>
+        <p>Q-learning replaces the expectation in the Bellman equation with a single sample. Each time the agent takes
+          action <em>a</em> in <em>s</em> and observes <em>r</em> and <em>s′</em>, it updates one table entry
+          <cs-cite ref="sb" loc="§6.5">Sutton &amp; Barto §6.5</cs-cite>:</p>
+<pre><code>Q(s, a) ← Q(s, a) + α · [ r + γ · max<sub>a′</sub> Q(s′, a′) − Q(s, a) ]</code></pre>
+        <p>The bracket is the <dfn>TD error</dfn> (temporal-difference error), usually written δ: the gap between the
+          new one-step estimate (the <dfn>target</dfn> <code>r + γ·max Q(s′,·)</code>) and the old estimate
+          <cs-cite ref="sb" loc="§6.1">Sutton &amp; Barto §6.1</cs-cite>. The <dfn>step size</dfn> α ∈ (0, 1] decides how
+          far to move: α = 1 throws the old value away, α = 0.1 moves a tenth of the way. Using your own current
+          estimate of the next state inside the target is called
+          <cs-term def="Updating an estimate using other current estimates, instead of waiting for the final outcome.">bootstrapping</cs-term>.</p>
+        <p>If <em>s′</em> is terminal there is no future, so the target is just <em>r</em>: the algorithm fixes
+          Q(terminal, ·) = 0 <cs-cite ref="sb" loc="§6.5 (algorithm box)">Sutton &amp; Barto §6.5</cs-cite>.</p>
+<pre><code><span class="k">Q-learning</span>(α, γ, ε):
+  Q(s, a) ← 0 for every state and action        <span class="c">// any start works; terminal entries must stay 0</span>
+  <span class="k">repeat</span> for each episode:
+    s ← start state
+    <span class="k">while</span> s is not terminal <span class="k">and</span> the step limit is not reached:
+      a ← ε-greedy action for Q(s, ·)          <span class="c">// see section 06</span>
+      take a; observe r and s′
+      <span class="k">if</span> s′ is terminal: target ← r
+      <span class="k">else</span>:              target ← r + γ · max<sub>a′</sub> Q(s′, a′)
+      Q(s, a) ← Q(s, a) + α · (target − Q(s, a))
+      s ← s′</code></pre>
+
+        <cs-lab id="q-learning-lab" label="Q-learning lab: a robot learns a gridworld" src="/cs/classic-ai/q-learning/lab.js">
+          <p>The interactive lab needs JavaScript. Without it, the worked example below goes through the same updates
+            with numbers.</p>
+        </cs-lab>
+
+        <p>How to read the lab: each open cell is split into four wedges, one per action, coloured by its Q-value
+          (red negative, blue positive, grey zero; the legend shows the current scale). The arrow in the middle is the
+          <em>greedy</em> action, the one with the largest Q; a dot means all four are still tied. During an episode the
+          orange box marks the cell being updated, the outlined wedge is the Q entry that changes, and the caption prints
+          the update with its actual numbers. Switch <em>Show</em> to <em>State values</em> to colour each cell by
+          V(s) = max<sub>a</sub> Q(s, a) instead.</p>
+
+        <h2 id="example"><span class="num">05</span>A worked example</h2>
+        <p>Load the <em>Classic 4×3 world</em> (deterministic, step reward −0.04, α = 0.5, γ = 0.9). Cells are written
+          (row, column), counted from 0 at the top left, so the start is (2,0), the goal is (0,3) and the pit is (1,3).
+          (Russell and Norvig number the same world differently, from (1,1) at the bottom left.)</p>
+        <ol>
+          <li><strong>The first moves.</strong> Every Q starts at 0. Moving from the start up to (1,0) gives
+            <code>Q(2,0,↑) ← 0 + 0.5·[−0.04 + 0.9·0 − 0] = −0.02</code>. Every ordinary move in the first episode looks like
+            this: slightly negative.</li>
+          <li><strong>Reaching the goal.</strong> The first time the robot steps right from (0,2) into the goal, the target
+            is just the reward, because the goal is terminal:
+            <code>Q(0,2,→) ← 0 + 0.5·[1 − 0] = 0.50</code>.</li>
+          <li><strong>The news travels back.</strong> In a later episode the robot moves up from (1,2) to (0,2), where the
+            best action is now worth 0.50. If <code>Q(1,2,↑)</code> was −0.02, then
+            δ = −0.04 + 0.9·0.50 − (−0.02) = 0.43, and
+            <code>Q(1,2,↑) ← −0.02 + 0.5·0.43 = 0.195</code>. One reward at the goal has started to flow backwards, one
+            cell per visit.</li>
+          <li><strong>Where it ends up.</strong> The exact answer for this world is
+            <em>q</em><sub>*</sub>(0,2,→) = 1, <em>q</em><sub>*</sub>(1,2,↑) = −0.04 + 0.9·1 = 0.86, and
+            <em>q</em><sub>*</sub>(1,2,→) = −1 (straight into the pit). From the start, the best return is
+            −0.04·(1 + 0.9 + 0.9² + 0.9³) + 0.9⁴·1 ≈ 0.52 along a five-move path. Press <em>Run 1000</em> and open
+            <em>Text view</em> to compare the learned table with these values.</li>
+        </ol>
+        <p>Notice the asymmetry in step 3: Q-learning used the <em>best</em> action at (0,2) in its target, whatever
+          the robot actually does next. That single <code>max</code> is what makes it off-policy (section 07).</p>
+
+        <h2 id="explore"><span class="num">06</span>Exploration vs exploitation: ε-greedy</h2>
+        <p>To learn good values the agent must try actions it currently thinks are worse (<dfn>exploration</dfn>); to
+          collect reward it should take the action it currently thinks is best (<dfn>exploitation</dfn>). It cannot do
+          both with one move. The simplest compromise is <dfn>ε-greedy</dfn> action selection: most of the time take a
+          greedy action, but with a small probability ε pick an action uniformly at random
+          <cs-cite ref="sb" loc="§2.2">Sutton &amp; Barto §2.2</cs-cite>. On Sutton and Barto's 10-armed bandit testbed,
+          ε-greedy with ε = 0.1 or 0.01 does better in the long run than the purely greedy method, which often gets stuck
+          on a suboptimal action <cs-cite ref="sb" loc="§2.3">Sutton &amp; Barto §2.3</cs-cite>.</p>
+        <p>Two details the lab makes visible. First, the random choice includes the greedy action, so with four actions
+          and ε = 0.2 the robot takes a non-greedy action only 15% of the time. Second, ties are broken at random, which
+          matters at the start when every Q is 0. A common schedule is to <em>decay</em> ε (the lab multiplies it by 0.99
+          after each episode, down to 0.01), so the agent explores a lot early and exploits later.</p>
+        <cs-callout type="tip" heading="Zeros can be optimistic">
+          <p>With a negative step reward, every action the robot tries drops below the untried ones, which are still 0.
+            So even a fully greedy agent (ε = 0) keeps trying new things at first. In the lab's maze, ε = 0 still finds the
+            10-move route. Sutton and Barto describe this effect as <em>optimistic initial values</em>: it helps early on,
+            but is not a general substitute for exploration <cs-cite ref="sb" loc="§2.6">Sutton &amp; Barto §2.6</cs-cite>.
+            Set the step reward to 0 and the trick disappears.</p>
+        </cs-callout>
+
+        <h2 id="off-policy"><span class="num">07</span>Off-policy vs on-policy: Q-learning and Sarsa</h2>
+        <p>The policy an agent uses to <em>act</em> is its <dfn>behaviour policy</dfn>; the policy whose values it is
+          <em>learning</em> is its <dfn>target policy</dfn>. Q-learning is <dfn>off-policy</dfn>: it behaves ε-greedily
+          but, because of the max in its target, learns the values of the <em>greedy</em> policy, and so approximates
+          <em>q</em><sub>*</sub> directly, whatever exploration it uses
+          <cs-cite ref="sb" loc="§6.5">Sutton &amp; Barto §6.5</cs-cite>.</p>
+        <p><dfn>Sarsa</dfn> is its <dfn>on-policy</dfn> sibling. Its target uses the action <em>a′</em> that the agent
+          actually takes next, <code>r + γ·Q(s′, a′)</code>, so it learns the value of the ε-greedy policy it is really
+          following <cs-cite ref="sb" loc="§6.4">Sutton &amp; Barto §6.4</cs-cite>. The name lists the five things one
+          update uses: S, A, R, S′, A′.</p>
+        <p>Sutton and Barto's <dfn>cliff walking</dfn> example shows the difference
+          <cs-cite ref="sb" loc="§6.5, Example 6.6">Sutton &amp; Barto Example 6.6</cs-cite>. The start and goal sit at
+          the two ends of a cliff; each move costs −1 and stepping off the cliff costs −100. With ε = 0.1, Q-learning learns
+          the values of the optimal path that runs right along the edge, but because it still explores, it occasionally
+          falls off. Sarsa takes its own exploration into account and learns a longer, safer path further from the edge,
+          and earns more reward <em>while learning</em>. If ε is reduced gradually, both end up with the optimal policy.</p>
+        <p>Try it in the <em>Cliff walk</em> preset with ε = 0.1 and <em>Run 1000</em>: the greedy arrows hug the
+          cliff, yet the learning curve stays well below the best possible −13, because roughly one episode in four ends
+          with an exploratory step off the edge. Turn on <em>Decay ε</em> and run again to watch the curve climb.</p>
+
+        <h2 id="convergence"><span class="num">08</span>When does it converge?</h2>
+        <p>Watkins and Dayan proved that tabular Q-learning converges to the optimal action values with probability 1,
+          provided <cs-cite ref="wd" loc="convergence theorem">Watkins &amp; Dayan 1992</cs-cite>:</p>
+        <ul>
+          <li>the values are stored in a table (one separate entry per state–action pair) and rewards are bounded;</li>
+          <li>every state–action pair keeps being tried, infinitely often in the limit; and</li>
+          <li>the step sizes for each pair shrink in the usual stochastic-approximation way: they add up to infinity,
+            while their squares add up to something finite (for example α = 1/n on the <em>n</em>-th update of that
+            pair) <cs-cite ref="sb" loc="§2.5">Sutton &amp; Barto §2.5</cs-cite>.</li>
+        </ul>
+        <p>Nothing here requires the behaviour to be greedy; that is the off-policy property again
+          <cs-cite ref="sb" loc="§6.5">Sutton &amp; Barto §6.5</cs-cite>. The conditions are about the limit, not about
+          speed, and they say nothing for tables that are too big to fill (section 10).</p>
+        <cs-callout type="note" heading="The lab uses a constant α">
+          <p>A constant step size does not satisfy the second step-size condition. In the deterministic presets that
+            does not matter in practice: the target is not noisy, and the test suite checks that random exploration with
+            a constant α still drives the table to <em>q</em><sub>*</sub>. With <em>Slippery</em> on, a constant α keeps the
+            values jittering around <em>q</em><sub>*</sub>, since each update chases the latest random outcome. That jitter
+            is exactly why the theory asks for shrinking step sizes.</p>
+        </cs-callout>
+
+        <h2 id="knobs"><span class="num">09</span>What the knobs do</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Parameter</th><th scope="col">What it controls</th><th scope="col">Try in the lab</th></tr></thead>
+            <tbody>
+              <tr><td>α (step size)</td><td>How far each update moves towards its target. Large α learns fast but is noisy
+                when outcomes are random; small α is steady but slow.</td><td>Slippery 4×3 world with α = 1, then α = 0.1.</td></tr>
+              <tr><td>γ (discount)</td><td>How much future reward counts. Small γ ignores distant goals; γ near 1 plans far
+                ahead.</td><td>Maze with γ = 0.5: the far goal barely registers in the cells near the start.</td></tr>
+              <tr><td>ε (exploration)</td><td>How often a random action is taken instead of the greedy one.</td><td>Cliff walk with
+                ε = 0.1 vs decaying ε.</td></tr>
+              <tr><td>Step reward</td><td>Reward for every ordinary move. A small cost encourages short paths.</td><td>Classic world with
+                0 vs −0.04 vs −1.</td></tr>
+              <tr><td>Slip probability</td><td>How random the environment is; it changes the <em>optimal</em> policy, not just the
+                learning.</td><td>Maze, slippery: the short route runs past the pit.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="limits"><span class="num">10</span>Limits, and where to go next</h2>
+        <p><strong>The table blows up.</strong> Tabular Q-learning needs one entry per state–action pair and must visit
+          each of them many times. A 4×3 grid has 9 open cells and 36 entries; a game whose state is a screen of pixels has
+          more states than could ever be listed. Sutton and Barto treat the table-based methods as the first part of their
+          book and then replace the table with a parameterised function that generalises between similar states
+          <cs-cite ref="sb" loc="ch. 9">Sutton &amp; Barto ch. 9</cs-cite>.</p>
+        <p><strong>Function approximation is not free.</strong> Combining function approximation, bootstrapping and
+          off-policy training, which is exactly what Q-learning with a neural network does, can make values diverge;
+          Sutton and Barto call this combination the <em>deadly triad</em>
+          <cs-cite ref="sb" loc="§11.3">Sutton &amp; Barto §11.3</cs-cite>. The deep Q-network (DQN) of Mnih et al.
+          learned to play 49 Atari 2600 games from screen pixels, using a convolutional network together with
+          <em>experience replay</em> and a separate, periodically updated <em>target network</em> to keep training stable
+          <cs-cite ref="dqn">Mnih et al. 2015</cs-cite>.</p>
+        <p><strong>Maximization bias.</strong> Taking the max over noisy estimates tends to overestimate: if several
+          actions are really worth 0 but their estimates scatter around 0, the largest estimate is probably positive.
+          <em>Double Q-learning</em> keeps two independent tables, using one to choose the best action and the other to
+          evaluate it, which removes this bias <cs-cite ref="sb" loc="§6.7">Sutton &amp; Barto §6.7</cs-cite>.</p>
+        <p>Russell and Norvig cover Q-learning alongside the other model-free methods, exploration and function
+          approximation in their reinforcement-learning chapter <cs-cite ref="aima" loc="ch. 22">Russell &amp; Norvig ch. 22</cs-cite>.</p>
+
+        <h2 id="mistakes"><span class="num">11</span>Common mistakes</h2>
+        <cs-callout type="mistake" heading="Bootstrapping from a terminal state">
+          <p>When <em>s′</em> is terminal the target is <code>r</code>, not <code>r + γ·max Q(s′,·)</code>. If the terminal
+            entries ever hold non-zero numbers (for example from random initialisation), those numbers leak into every
+            value upstream <cs-cite ref="sb" loc="§6.5">Sutton &amp; Barto §6.5</cs-cite>. The opposite mistake is just as
+            real: an episode cut off by a <em>time limit</em> did not reach a terminal state, so that last update should
+            still bootstrap. The lab does both correctly.</p>
+        </cs-callout>
+        <cs-callout type="mistake" heading="Confusing the max with the action actually taken">
+          <p>The max appears only in the <em>target</em>. The agent does not have to take that action next; it picks its
+            next move ε-greedily, as always. Using the action actually taken next in the target gives Sarsa, a different
+            algorithm that learns a different thing <cs-cite ref="sb" loc="§6.4–6.5">Sutton &amp; Barto §6.4–6.5</cs-cite>.</p>
+        </cs-callout>
+        <cs-callout type="mistake" heading="Forgetting to decay ε, or judging the agent by its exploring runs">
+          <p>With a fixed ε the agent keeps making random moves forever, so its learning curve never reaches the best
+            possible return even after the greedy policy is perfect; the cliff walk shows this clearly. Decay ε over time,
+            and to judge what was learned, look at the greedy policy (the arrows), not only at the exploring episodes.</p>
+        </cs-callout>
+        <cs-callout type="mistake" heading="Rewarding the how instead of the what">
+          <p>Rewards should say <em>what</em> you want achieved, not <em>how</em> to achieve it. Sutton and Barto's example:
+            a chess agent rewarded for capturing pieces may learn to capture pieces and still lose the game
+            <cs-cite ref="sb" loc="§3.2">Sutton &amp; Barto §3.2</cs-cite>. A simpler trap lives in the lab: choose step
+            reward +0.1 with γ = 0.99. Wandering forever is then worth about 0.1 / (1 − 0.99) = 10, far more than the +1
+            goal, so the optimal policy is to avoid the goal.</p>
+        </cs-callout>
+
+        <h2 id="lab-notes"><span class="num">12</span>About the lab</h2>
+        <p>The lab runs the same code that the test suite checks. The tests verify the update rule on hand-computed
+          cases, that terminal states never bootstrap, that ε = 0 is greedy and ε = 1 uniformly random, that value
+          iteration satisfies the Bellman optimality equation, and that with random exploration the learned table on the
+          deterministic 4×3 world reaches <em>q</em><sub>*</sub> and its optimal policy. Some modelling choices to be
+          aware of:</p>
+        <ul>
+          <li>Rewards are paid for the cell you <em>enter</em>: the goal's or pit's value, otherwise the step reward.
+            Bumping into a wall or the edge keeps the robot in place and still costs the step reward.</li>
+          <li>Slippery moves go sideways with the chosen probability, split evenly between the two perpendicular
+            directions; 0.2 gives the textbook 0.8 / 0.1 / 0.1 model.</li>
+          <li>In Sutton and Barto's cliff walk, stepping off the cliff sends the agent back to the start; here it ends the
+            episode. The book's version is undiscounted (γ = 1); the lab caps γ at 0.99 so that every preset and every edited
+            grid has finite values.</li>
+          <li>Episodes stop after 4 moves per cell (at least 50). Randomness comes from a seeded generator, so
+            <em>Reset Q</em> followed by the same clicks replays exactly the same run.</li>
+          <li>The share link in the address bar stores the world and the parameters, not the learned Q-values.</li>
+        </ul>
+
+        <section class="sources-section" aria-labelledby="sources-title">
+          <h2 id="sources-title">Sources</h2>
+          <ol class="sources">
+            <li id="src-sb" data-short="Sutton &amp; Barto, Reinforcement Learning: An Introduction, 2nd ed.">
+              Richard S. Sutton and Andrew G. Barto. <cite>Reinforcement Learning: An Introduction</cite>, 2nd edition.
+              MIT Press, 2018. Chapter 2 (§2.2, 2.3, 2.5, 2.6), chapter 3 “Finite Markov Decision Processes”, §4.4, chapter 6
+              (§6.1, 6.4, 6.5 with Example 6.6, 6.7), chapter 9 and §11.3. Free online:
+              <a href="http://incompleteideas.net/book/the-book-2nd.html">incompleteideas.net/book/the-book-2nd.html</a>.</li>
+            <li id="src-wd" data-short="Watkins &amp; Dayan, Q-learning (1992)">
+              Christopher J. C. H. Watkins and Peter Dayan. “Q-learning”. <cite>Machine Learning</cite> 8(3–4), 1992,
+              pp. 279–292.</li>
+            <li id="src-watkins" data-short="Watkins, Learning from Delayed Rewards (PhD thesis, 1989)">
+              Christopher J. C. H. Watkins. <cite>Learning from Delayed Rewards</cite>. PhD thesis, University of Cambridge,
+              1989.</li>
+            <li id="src-aima" data-short="Russell &amp; Norvig, Artificial Intelligence: A Modern Approach, 4th ed.">
+              Stuart Russell and Peter Norvig. <cite>Artificial Intelligence: A Modern Approach</cite>, 4th edition.
+              Pearson, 2020 (global edition 2021). Chapter 17, “Making Complex Decisions”, and chapter 22, “Reinforcement
+              Learning”.</li>
+            <li id="src-dqn" data-short="Mnih et al., Human-level control through deep reinforcement learning (2015)">
+              Volodymyr Mnih, Koray Kavukcuoglu, David Silver, et al. “Human-level control through deep reinforcement
+              learning”. <cite>Nature</cite> 518, 2015, pp. 529–533.</li>
+          </ol>
+        </section>
+      </article>
+
+      <nav class="prevnext" id="cs-prevnext" aria-label="More topics"></nav>
+
+      <footer class="site-footer">
+        <p>Spotted a mistake? Open an issue on <a href="https://github.com/BrunaLimaa/brunalimaa.github.io">GitHub</a>.</p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

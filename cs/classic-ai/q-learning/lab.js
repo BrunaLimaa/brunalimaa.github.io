@@ -17,8 +17,8 @@ const DECAY = 0.99;
 const EPS_MIN = 0.01;
 const SLIP_DEFAULT = 0.2;
 const HISTORY_MAX = 5000;
-const STEP_REWARDS = [0, -0.01, -0.04, -0.1, -1];
-const { fmt, fmtParam, ACTIONS } = ql;
+const STEP_REWARDS = [0.1, 0, -0.01, -0.04, -0.1, -1];
+const { fmt, fmtParam, fmtSigned, ACTIONS } = ql;
 
 const h = (tag, props = {}, ...children) => {
   const e = document.createElement(tag);
@@ -65,7 +65,7 @@ export function parseHash(hash) {
     gamma: n(parts.g, P.params.gamma, 0, ql.MAX_GAMMA),
     epsilon: n(parts.e, P.params.epsilon, 0, 1),
     decay: parts.d === '1',
-    stepReward: n(parts.r, P.stepReward, -1, 0),
+    stepReward: n(parts.r, P.stepReward, -1, 0.1),
     slip: n(parts.s, P.slip, 0, 0.5),
   };
 }
@@ -78,7 +78,7 @@ export async function mount(lab) {
   let Q = null;
   let episodes = 0;
   let totalSteps = 0;
-  let history = [];
+  let runs = [];
   let rng = ql.mulberry32(SEED);
   let epsStart = 0.2;
   const params = { alpha: 0.5, gamma: 0.9, epsilon: 0.2, decay: false };
@@ -125,7 +125,7 @@ export async function mount(lab) {
     h('div', { class: 'ql-row' }, sAlpha.wrap, sGamma.wrap, sEps.wrap, cDecay.wrap));
 
   // world
-  const rewardSel = h('select', { id: 'ql-reward', class: 'field__input' }, ...STEP_REWARDS.map((r) => h('option', { value: String(r), text: fmt(r) })));
+  const rewardSel = h('select', { id: 'ql-reward', class: 'field__input' }, ...STEP_REWARDS.map((r) => h('option', { value: String(r), text: r > 0 ? `${fmtSigned(r)} (a trap: try it)` : fmt(r) })));
   rewardSel.addEventListener('change', () => { rebuildWorld({ stepReward: Number(rewardSel.value) }, `Step reward is now ${fmt(Number(rewardSel.value))}.`); });
   const cSlip = check('ql-slippery', 'Slippery', (on) => { sSlip.input.disabled = !on; rebuildWorld({ slip: on ? Number(sSlip.input.value) || SLIP_DEFAULT : 0 }, on ? slipText() : 'Moves are deterministic again.'); });
   const sSlip = slider('ql-slip', 'slip', 0.05, 0.5, 0.05, (v) => { if (cSlip.input.checked) rebuildWorld({ slip: v }, slipText()); }, (v) => `slip probability ${fmtParam(v)}`);
@@ -203,7 +203,7 @@ export async function mount(lab) {
     Q = ql.zeroQ(world);
     episodes = 0;
     totalSteps = 0;
-    history = [];
+    runs = [];
     rng = ql.mulberry32(SEED);
     params.epsilon = epsStart;
     sEps.set(params.epsilon);
@@ -250,9 +250,8 @@ export async function mount(lab) {
   function applyControls(cfg) {
     sAlpha.set(params.alpha); sGamma.set(params.gamma); sEps.set(params.epsilon);
     cDecay.input.checked = params.decay;
-    rewardSel.value = String(STEP_REWARDS.includes(cfg.stepReward) ? cfg.stepReward : -0.04);
-    if (!STEP_REWARDS.includes(cfg.stepReward)) rewardSel.append(h('option', { value: String(cfg.stepReward), text: fmt(cfg.stepReward) }));
-    rewardSel.value = String(cfg.stepReward);
+    if (![...rewardSel.options].some((o) => Number(o.value) === cfg.stepReward)) rewardSel.append(h('option', { value: String(cfg.stepReward), text: fmt(cfg.stepReward) }));
+    rewardSel.value = [...rewardSel.options].find((o) => Number(o.value) === cfg.stepReward).value;
     cSlip.input.checked = cfg.slip > 0;
     sSlip.set(cfg.slip > 0 ? cfg.slip : SLIP_DEFAULT);
     sSlip.input.disabled = !(cfg.slip > 0);
@@ -263,8 +262,8 @@ export async function mount(lab) {
   }
 
   function record(list) {
-    for (const e of list) history.push(e);
-    if (history.length > HISTORY_MAX) history = history.slice(-HISTORY_MAX);
+    for (const e of list) runs.push(e);
+    if (runs.length > HISTORY_MAX) runs = runs.slice(-HISTORY_MAX);
   }
 
   function playEpisode() {
@@ -410,7 +409,6 @@ export async function mount(lab) {
       title: `Gridworld, ${world.rows} rows by ${world.cols} columns. Agent at ${ql.cellName(world, frame.agent)}. ${view === 'v' ? 'Cells coloured by state value.' : 'Each cell shows four action values.'} Greedy policy matches the optimal one in ${agree.match} of ${agree.total} cells. Use Text view for the numbers.`,
     }, { duration });
   }
-  const fmtSigned = ql.fmtSigned;
 
   function repaint() { if (lastFrame) { paint(lastFrame, 0); renderText(lastFrame); } }
 
@@ -462,9 +460,9 @@ export async function mount(lab) {
       map.append(tr);
     }
     parts.push(h('h4', { text: 'Greedy policy map' }), map);
-    if (history.length) {
+    if (runs.length) {
       parts.push(h('h4', { text: 'Last 10 episodes' }),
-        h('ul', {}, ...history.slice(-10).reverse().map((e) => h('li', { text: `Episode ${e.episode}: ${e.outcome}, ${e.steps} steps, sum of rewards ${fmt(e.ret)}` }))));
+        h('ul', {}, ...runs.slice(-10).reverse().map((e) => h('li', { text: `Episode ${e.episode}: ${e.outcome}, ${e.steps} steps, sum of rewards ${fmt(e.ret)}` }))));
     }
     lab.textView.replaceChildren(...parts);
   }
@@ -472,7 +470,7 @@ export async function mount(lab) {
   function renderStats() {
     const stat = (label, value, note) => h('div', { class: 'stat' }, h('dt', { text: label }), h('dd', { text: value }, note ? h('span', { class: 'stat__note', text: note }) : ''));
     const agree = ql.policyAgreement(world, Q, optimal);
-    const last = history[history.length - 1];
+    const last = runs[runs.length - 1];
     statsDl.replaceChildren(
       stat('Episodes', String(episodes)),
       stat('Steps', String(totalSteps)),
@@ -488,13 +486,13 @@ export async function mount(lab) {
   let chartPts = null;
   function drawChart() {
     for (const n of [...chartSvg.childNodes]) if (n !== chartTitle) n.remove();
-    if (!history.length) {
+    if (!runs.length) {
       chartTitle.textContent = 'Learning curve: no episodes yet.';
       chartSvg.append(Object.assign(s$('text', { x: CW / 2, y: CH / 2, 'text-anchor': 'middle', class: 'ql-chart__empty' }), { textContent: 'No episodes yet: the curve appears as the agent learns.' }));
       chartPts = null;
       return;
     }
-    const data = history;
+    const data = runs;
     const win = 20;
     const avg = [];
     let sum = 0;
@@ -570,9 +568,8 @@ export async function mount(lab) {
   }
   function writeHash() {
     const value = hashValue();
-    if (location.hash !== value) history_.replaceState(null, '', `${location.pathname}${location.search}${value}`);
+    if (location.hash !== value) window.history.replaceState(null, '', `${location.pathname}${location.search}${value}`);
   }
-  const history_ = window.history;
 
   function applyState(st, message) {
     preset = st.preset;
