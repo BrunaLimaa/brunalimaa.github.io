@@ -110,6 +110,9 @@ export class TreeView {
    *   nodeTitle    (node) => string        tooltip (<title>) per node
    *   edgeLabel    (child, parent, { role, progress }) => string | [{ text, cls }] | null
    *                label beside the edge into `child` (left children: left side, right: right side)
+   *   minScale     0..1: when the drawing is wider than the container, shrink it down to this
+   *                factor before falling back to panning (default 1: never shrink)
+   *   edgeLabelAt  0..1, where along the edge (parent → child) the label sits (default 0.5)
    * Frames may also carry highlight.edgeRoles { [childKey]: role } (class "role-<role>" on the
    * edge and its label) and highlight.edgeProgress { [childKey]: any } (passed to edgeLabel).
    */
@@ -131,6 +134,9 @@ export class TreeView {
     this.nodeTitle = opts.nodeTitle || null;
     this.edgeLabel = opts.edgeLabel || null;
     this.edgeLabelEls = new Map(); // child key -> <text>
+    this.edgeLabelAt = opts.edgeLabelAt ?? 0.5;
+    this.minScale = opts.minScale ?? 1;
+    this.scale = 1;
 
     container.classList.add('tree-view');
     this.svg = el('svg', { role: 'img', class: 'tree-view__svg' });
@@ -191,14 +197,16 @@ export class TreeView {
     const contentH = Math.max(0, lay.depth) * level + pad * 2 + (floating.length ? level * 0.4 : 0);
     const cw = this.container.clientWidth || contentW;
     const ch = this.container.clientHeight || contentH;
-    const W = Math.max(cw, contentW);
-    const H = Math.max(ch - 4, contentH, 120);
+    const s = this.minScale < 1 && contentW > cw ? Math.max(this.minScale, cw / contentW) : 1;
+    this.scale = s;
+    const W = Math.max(cw / s, contentW);
+    const H = Math.max((ch - 4) / s, contentH, 120);
     const ox = (W - contentW) / 2 + pad;
     const oy = Math.max(pad + (floating.length ? level * 0.4 : 0), (H - contentH) / 2 + pad * 0.6);
-    this.svg.setAttribute('width', W);
-    this.svg.setAttribute('height', H);
+    this.svg.setAttribute('width', W * s);
+    this.svg.setAttribute('height', H * s);
     this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    this.container.classList.toggle('is-pannable', W > cw + 1 || H > ch + 1);
+    this.container.classList.toggle('is-pannable', W * s > cw + 1 || H * s > ch + 1);
     this.titleEl.textContent = this.ariaLabel(lay, frame);
     this.emptyEl.hidden = lay.nodes.size > 0 || floating.length > 0;
 
@@ -225,9 +233,10 @@ export class TreeView {
         g.dataset.keyType = typeof k;
         const inner = el('g', { class: 'tree-node__body' });
         inner.append(el('circle', { r, class: 'tree-node__circle' }), el('text', { class: 'tree-node__label', 'text-anchor': 'middle', dy: '0.35em' }));
-        if (this.sublabel) inner.append(el('text', { class: 'tree-node__sublabel', 'text-anchor': 'middle' }));
         if (this.nodeTitle) g.append(el('title'));
         g.append(inner);
+        // outside the body, so the "current" zoom and pop animations do not stretch it
+        if (this.sublabel) g.append(el('text', { class: 'tree-node__sublabel', 'text-anchor': 'middle' }));
         this.gNodes.append(g);
         this.nodeEls.set(k, g);
         if (!this.pos.has(k)) this.pos.set(k, { ...t });
@@ -328,8 +337,9 @@ export class TreeView {
         const a = this.pos.get(fk), b = this.pos.get(childKey);
         if (!a || !b) continue;
         const gap = 7;
-        t.setAttribute('x', ((a.x + b.x) / 2 + (t.dataset.side === 'left' ? -gap : gap)).toFixed(2));
-        t.setAttribute('y', ((a.y + b.y) / 2).toFixed(2));
+        const f = this.edgeLabelAt;
+        t.setAttribute('x', (a.x + (b.x - a.x) * f + (t.dataset.side === 'left' ? -gap : gap)).toFixed(2));
+        t.setAttribute('y', (a.y + (b.y - a.y) * f).toFixed(2));
       }
     };
     if (duration <= 0) { apply(1); return; }
@@ -347,8 +357,9 @@ export class TreeView {
     const keys = Object.keys(roles);
     if (!keys.length) return;
     const pick = keys.find((k) => roles[k] === 'current') ?? keys[keys.length - 1];
-    const t = target.get(Number.isNaN(Number(pick)) ? pick : Number(pick)) || target.get(pick);
-    if (!t) return;
+    const t0 = target.get(Number.isNaN(Number(pick)) ? pick : Number(pick)) || target.get(pick);
+    if (!t0) return;
+    const t = { x: t0.x * this.scale, y: t0.y * this.scale };
     const c = this.container;
     const m = 60;
     let left = c.scrollLeft, top = c.scrollTop;

@@ -74,13 +74,15 @@ export async function mount(lab) {
   lab.canvas.append(treeHost, strip);
 
   const sizes = () => (unibit
-    ? { normal: { r: 15, unit: 124, level: 42, pad: 64 }, compact: { r: 14, unit: 104, level: 40, pad: 56 } }
-    : { normal: { r: 18, unit: 124, level: 78, pad: 64 }, compact: { r: 16, unit: 104, level: 70, pad: 56 } });
+    ? { normal: { r: 15, unit: 124, level: 50, pad: 64 }, compact: { r: 14, unit: 104, level: 48, pad: 62 } }
+    : { normal: { r: 18, unit: 124, level: 78, pad: 64 }, compact: { r: 16, unit: 104, level: 70, pad: 62 } });
 
   const view = new TreeView(treeHost, {
     accessors: { key: (n) => n.key, left: (n) => n.left, right: (n) => n.right, label: (n) => (n.route ? shortHop(n.route.nextHop) : '') },
     sizes: sizes(),
     layout: { singleChildOffset: 0 },
+    edgeLabelAt: 0.62,
+    minScale: 0.72,
     nodeClass: (n) => `${n.route ? 'is-route' : 'is-branch'}${n.bits === '' ? ' is-root' : ''}`,
     nodeRadius: (n, r) => (n.route ? r : n.bits === '' ? 7 : unibit ? 4.5 : 6),
     sublabel: (n) => (n.route ? lpm.formatPrefix(n.route.prefix) : n.bits === '' ? 'root' : ''),
@@ -127,7 +129,7 @@ export async function mount(lab) {
   const tbody = h('tbody');
   const tableEl = h('table', { class: 'lpm-table' },
     h('caption', { class: 'sr-only', text: 'Forwarding table, in the order routes were added' }),
-    h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: '#' }), h('th', { scope: 'col', text: 'Prefix' }), h('th', { scope: 'col', text: 'Next hop' }), h('th', { scope: 'col' }, h('span', { class: 'sr-only', text: 'Actions' })))),
+    h('thead', {}, h('tr', {}, h('th', { scope: 'col', class: 'lpm-table__n', text: '#' }), h('th', { scope: 'col', text: 'Prefix' }), h('th', { scope: 'col', text: 'Next hop' }), h('th', { scope: 'col' }, h('span', { class: 'sr-only', text: 'Actions' })))),
     tbody);
   const prefixInput = h('input', { id: 'lpm-prefix', class: 'field__input lpm-input', type: 'text', autocomplete: 'off', spellcheck: 'false', placeholder: 'e.g. 10.1.0.0/16' });
   const hopInput = h('input', { id: 'lpm-hop', class: 'field__input lpm-input lpm-input--hop', type: 'text', autocomplete: 'off', spellcheck: 'false', list: 'lpm-hops', placeholder: 'eth1', maxlength: String(lpm.MAX_NEXT_HOP) });
@@ -143,7 +145,7 @@ export async function mount(lab) {
     ...Object.entries(lpm.PRESETS).map(([id, p]) => h('option', { value: id, text: p.label })),
     h('option', { value: 'empty', text: 'Empty table' }));
   const presetRow = h('div', { class: 'lab-form lab-form--secondary' },
-    h('div', { class: 'field field--inline' },
+    h('div', { class: 'field field--inline lpm-preset' },
       h('label', { for: 'lpm-preset', class: 'field__label', text: 'Preset' }), presetSel,
       mkBtn('Load', () => loadPreset(presetSel.value))));
 
@@ -445,8 +447,10 @@ export async function mount(lab) {
         h('td', { class: 'mono' }, lpm.formatPrefix(r.prefix), status ? h('span', { class: 'sr-only', text: status }) : ''),
         h('td', { class: 'mono', text: r.nextHop }),
         h('td', { class: 'lpm-table__act' },
-          h('button', { type: 'button', class: 'btn btn--small', text: 'Send', title: `Send a packet to a random address inside ${lpm.formatPrefix(r.prefix)}`, 'aria-label': `Send a packet into ${lpm.formatPrefix(r.prefix)}`, onclick: () => sendInto(r) }),
-          h('button', { type: 'button', class: 'btn btn--small btn--danger', text: 'Delete', 'aria-label': `Delete route ${lpm.formatRoute(r)}`, onclick: () => deleteRoute(r) })));
+          h('button', { type: 'button', class: 'btn btn--small', title: `Send a packet to a random address inside ${lpm.formatPrefix(r.prefix)}`, 'aria-label': `Send a packet into ${lpm.formatPrefix(r.prefix)}`, onclick: () => sendInto(r) },
+            h('span', { class: 'lpm-act__icon', 'aria-hidden': 'true', text: '➤' }), h('span', { class: 'lpm-act__text', text: ' Send' })),
+          h('button', { type: 'button', class: 'btn btn--small btn--danger', title: `Delete ${lpm.formatRoute(r)}`, 'aria-label': `Delete route ${lpm.formatRoute(r)}`, onclick: () => deleteRoute(r) },
+            h('span', { class: 'lpm-act__icon', 'aria-hidden': 'true', text: '✕' }), h('span', { class: 'lpm-act__text', text: ' Delete' }))));
     }));
     if (!table.length) tbody.append(h('tr', {}, h('td', { colspan: '4', class: 'lpm-table__empty', text: 'No routes. Every packet will be dropped.' })));
   }
