@@ -346,6 +346,8 @@ export const formatTable = (routes) => routes.map((r) => `${formatPrefix(r.prefi
 /* Trace helpers                                                       */
 /* ------------------------------------------------------------------ */
 
+/** Strip info for insert/delete frames: the prefix's own address, `len` bits that count. */
+const prefixProbe = (p, bit, read) => ({ addr: p.addr, bit, read, best: null, len: p.len, kind: 'prefix' });
 const pathEdges = (path) => path.slice(1).map((k, i) => [path[i], k]);
 
 function snap(trie, { nodes = {}, path = [], edges = pathEdges(path), best = null, probe, scan, message }) {
@@ -505,7 +507,7 @@ export function linearLookup(routes, addr, { trie = fromTable(routes) } = {}) {
 /* ------------------------------------------------------------------ */
 
 /** Walk down an existing path for `bits`, one frame per bit. Returns { node, path, i } where i = bits walked. */
-function walkExisting(trie, bits, trace, verb) {
+function walkExisting(trie, bits, trace, verb, prefix) {
   let node = trie;
   const path = [node.key];
   let i = 0;
@@ -517,7 +519,7 @@ function walkExisting(trie, bits, trace, verb) {
     path.push(node.key);
     i++;
     trace.push(snap(trie, {
-      nodes: { [node.key]: 'current' }, path,
+      nodes: { [node.key]: 'current' }, path, probe: prefixProbe(prefix, i - 1, i),
       message: `${verb}: bit ${i} of the prefix is ${b} → go ${dirWord(Number(b))} to ${describeNode(node)}.`,
     }));
   }
@@ -530,14 +532,15 @@ export function insert(trie, prefix, nextHop) {
   const P = formatPrefix(route.prefix);
   const bits = prefixBits(route.prefix);
   const verb = `Insert ${P} → ${route.nextHop}`;
+  const PFX = route.prefix;
   const trace = [];
   trace.push(snap(trie, {
-    nodes: { [trie.key]: 'current' }, path: [trie.key],
+    nodes: { [trie.key]: 'current' }, path: [trie.key], probe: prefixProbe(PFX, null, 0),
     message: `${verb}: ${bits.length === 0
       ? 'a /0 prefix has no bits, so its route lives at the root.'
       : `walk down its first ${plural(bits.length, 'bit')} (${groupBits(bits)}), creating nodes that are missing.`}`,
   }));
-  const { node, path, i } = walkExisting(trie, bits, trace, verb);
+  const { node, path, i } = walkExisting(trie, bits, trace, verb, PFX);
 
   if (i < bits.length) {
     const next = insertSilent(trie, route);
@@ -546,26 +549,26 @@ export function insert(trie, prefix, nextHop) {
     for (let j = i + 1; j <= bits.length; j++) newKeys[keyOfBits(bits.slice(0, j))] = 'new';
     const fullPath = [...path, ...Object.keys(newKeys)];
     trace.push(snap(next, {
-      nodes: newKeys, path: fullPath,
+      nodes: newKeys, path: fullPath, probe: prefixProbe(PFX, bits.length - 1, bits.length),
       message: `${verb}: ${nodeName(node)} has no ${bits[i]}-child, so create ${plural(created, 'new node')} for bit${created === 1 ? '' : 's'} ${i + 1}${created > 1 ? `–${bits.length}` : ''} (${groupBits(bits.slice(i))}) and store the route at the last one.`,
     }));
     return freezeResult({ trie: next, inserted: true, replaced: null, created }, trace);
   }
 
   if (node.route && node.route.nextHop === route.nextHop) {
-    trace.push(snap(trie, { nodes: { [node.key]: 'found' }, path, message: `${verb}: this exact route is already in the table. Nothing changes.` }));
+    trace.push(snap(trie, { nodes: { [node.key]: 'found' }, path, probe: prefixProbe(PFX, null, bits.length), message: `${verb}: this exact route is already in the table. Nothing changes.` }));
     return freezeResult({ trie, inserted: false, replaced: null, created: 0 }, trace);
   }
   const next = insertSilent(trie, route);
   if (node.route) {
     trace.push(snap(next, {
-      nodes: { [node.key]: 'new' }, path,
+      nodes: { [node.key]: 'new' }, path, probe: prefixProbe(PFX, null, bits.length),
       message: `${verb}: ${P} already had a route via ${node.route.nextHop}. One route per prefix: the next hop is replaced, ${node.route.nextHop} → ${route.nextHop}.`,
     }));
     return freezeResult({ trie: next, inserted: false, replaced: node.route.nextHop, created: 0 }, trace);
   }
   trace.push(snap(next, {
-    nodes: { [node.key]: 'new' }, path,
+    nodes: { [node.key]: 'new' }, path, probe: prefixProbe(PFX, null, bits.length),
     message: `${verb}: node ${P} already exists as an empty branch node, so no new nodes are needed: store the route there.`,
   }));
   return freezeResult({ trie: next, inserted: true, replaced: null, created: 0 }, trace);
@@ -577,28 +580,29 @@ export function remove(trie, prefix) {
   const P = formatPrefix(p);
   const bits = prefixBits(p);
   const verb = `Delete ${P}`;
+  const PFX = p;
   const trace = [];
   trace.push(snap(trie, {
-    nodes: { [trie.key]: 'current' }, path: [trie.key],
+    nodes: { [trie.key]: 'current' }, path: [trie.key], probe: prefixProbe(PFX, null, 0),
     message: `${verb}: ${bits.length ? `follow its ${plural(bits.length, 'bit')} (${groupBits(bits)}) down from the root.` : 'a /0 route lives at the root.'}`,
   }));
-  const { node, path, i } = walkExisting(trie, bits, trace, verb);
+  const { node, path, i } = walkExisting(trie, bits, trace, verb, PFX);
   if (i < bits.length) {
-    trace.push(snap(trie, { nodes: { [node.key]: 'missing' }, path, message: `${verb}: ${nodeName(node)} has no ${bits[i]}-child, so ${P} is not in the table. Nothing changes.` }));
+    trace.push(snap(trie, { nodes: { [node.key]: 'missing' }, path, probe: prefixProbe(PFX, i, i), message: `${verb}: ${nodeName(node)} has no ${bits[i]}-child, so ${P} is not in the table. Nothing changes.` }));
     return freezeResult({ trie, removed: false, route: null, pruned: 0 }, trace);
   }
   if (!node.route) {
-    trace.push(snap(trie, { nodes: { [node.key]: 'missing' }, path, message: `${verb}: node ${P} exists but holds no route (it is only a branch point), so there is nothing to delete.` }));
+    trace.push(snap(trie, { nodes: { [node.key]: 'missing' }, path, probe: prefixProbe(PFX, null, bits.length), message: `${verb}: node ${P} exists but holds no route (it is only a branch point), so there is nothing to delete.` }));
     return freezeResult({ trie, removed: false, route: null, pruned: 0 }, trace);
   }
   const old = node.route;
-  trace.push(snap(trie, { nodes: { [node.key]: 'delete' }, path, message: `${verb}: found ${formatRoute(old)}. Remove its route from the node.` }));
+  trace.push(snap(trie, { nodes: { [node.key]: 'delete' }, path, probe: prefixProbe(PFX, null, bits.length), message: `${verb}: found ${formatRoute(old)}. Remove its route from the node.` }));
 
   const next = removeSilent(trie, p);
   const gone = path.filter((k) => !findNode(next, k.slice(1)));
   if (!gone.length) {
     trace.push(snap(next, {
-      nodes: { [node.key]: 'current' }, path,
+      nodes: { [node.key]: 'current' }, path, probe: prefixProbe(PFX, null, bits.length),
       message: `${verb}: done. ${node.bits === '' ? 'The root always stays' : `Node ${P} stays as an empty branch node because it still has children below it`}; no nodes are pruned.`,
     }));
     return freezeResult({ trie: next, removed: true, route: old, pruned: 0 }, trace);
@@ -612,11 +616,11 @@ export function remove(trie, prefix) {
   const why = survNode.bits === '' && !survNode.route && !survNode.zero && !survNode.one ? 'it is the root'
     : survNode.route ? 'it holds a route' : 'it still has another child';
   trace.push(snap(cleared, {
-    nodes: doomed, path,
+    nodes: doomed, path, probe: prefixProbe(PFX, null, bits.length),
     message: `${verb}: that node now has no route and no children, so it is useless. Prune it and every empty ancestor with no other child: ${plural(gone.length, 'node')}, up to ${nodeName(survNode)}.`,
   }));
   trace.push(snap(next, {
-    nodes: { [survivor]: 'current' }, path: path.slice(0, path.length - gone.length),
+    nodes: { [survivor]: 'current' }, path: path.slice(0, path.length - gone.length), probe: prefixProbe(PFX, null, bits.length),
     message: `${verb}: done. ${plural(gone.length, 'node')} pruned; ${nodeName(survNode)} stays because ${why}.`,
   }));
   return freezeResult({ trie: next, removed: true, route: old, pruned: gone.length }, trace);

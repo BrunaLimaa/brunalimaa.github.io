@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IP forwarding: longest-prefix match · CS Glossary</title>
+  <meta name="description" content="How a router forwards an IPv4 packet: addresses as 32-bit numbers, prefixes and CIDR, the longest-prefix-match rule, and lookup with a binary trie, with an interactive forwarding-table lab.">
+  <meta name="theme-color" content="#fbfaf5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#12161e" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/cs/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/cs/css/glossary.css">
+  <script type="module">import { initShell } from '/cs/lib/shell.js'; initShell();</script>
+</head>
+<body data-page="topic" data-topic="longest-prefix-match">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="cs-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/cs/"><span class="brand__mark" aria-hidden="true">◆</span> CS Glossary</a>
+      <a class="back-link" href="/"><span aria-hidden="true">←</span> Bruna's site</a>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="sidebar" id="cs-sidebar"></div>
+
+    <main class="main" id="main" tabindex="-1">
+      <nav class="breadcrumb" id="cs-breadcrumb" aria-label="Breadcrumb">
+        <ol><li><a href="/cs/">CS Glossary</a></li><li>Computer networks</li><li><span aria-current="page">IP forwarding: longest-prefix match</span></li></ol>
+      </nav>
+
+      <article class="prose">
+        <header class="topic-head">
+          <h1>IP forwarding: longest-prefix match</h1>
+          <div class="topic-meta" id="cs-meta"><span class="badge badge--draft">Draft — pending review</span></div>
+        </header>
+
+        <p class="draft-banner" role="note"><strong>Draft — pending review.</strong>
+          <span>This page has not been checked against its sources yet. Treat it as a work in progress.</span></p>
+
+        <p class="topic-lead">When a packet reaches a router, the router reads the packet's destination address and
+          looks it up in its <dfn>forwarding table</dfn> to choose the link to send it out on. The table does not list
+          single addresses; it lists address <em>prefixes</em>, and several of them can match the same address. The
+          rule that settles it is <dfn>longest-prefix match</dfn>: use the matching entry whose prefix is longest, the
+          most specific one <cs-cite ref="kr" loc="ch. 4">Kurose &amp; Ross ch. 4</cs-cite>
+          <cs-cite ref="rfc1812" loc="§5.2.4.3">RFC 1812 §5.2.4.3</cs-cite>. This page builds the rule up from the
+          bits of an address, then shows how a <cs-term def="A tree that stores strings (here: strings of bits) by their characters: each level reads one more character.">binary trie</cs-term>
+          finds the answer in at most 32 steps.</p>
+
+        <h2 id="router"><span class="num">01</span>What a router does</h2>
+        <p>A router has two jobs that are easy to blur together. <dfn>Forwarding</dfn> is the local, per-packet action
+          of moving a packet from an input link to the right output link. <dfn>Routing</dfn> is the network-wide
+          process that decides which paths packets should take, and it is what fills in every router's forwarding
+          table. Kurose and Ross call these the <dfn>data plane</dfn> and the <dfn>control plane</dfn>: forwarding
+          happens for every packet on very short timescales and is usually done in hardware, while routing algorithms
+          run on timescales of seconds and are usually implemented in software
+          <cs-cite ref="kr" loc="ch. 4 (data plane) and ch. 5 (control plane)">Kurose &amp; Ross ch. 4–5</cs-cite>.</p>
+        <p>This page is about the data plane. The table is given (by a routing protocol, or typed in by an
+          administrator); the question is how to use it, fast, for a packet's destination address.</p>
+
+        <h2 id="addresses"><span class="num">02</span>An IPv4 address is a 32-bit number</h2>
+        <p>An IPv4 address is 32 bits long. People write it in <dfn>dotted-decimal</dfn> notation: each of the four
+          bytes as a decimal number from 0 to 255, separated by dots
+          <cs-cite ref="kr" loc="ch. 4, IPv4 addressing">Kurose &amp; Ross ch. 4</cs-cite>. The dots are only for
+          humans; to a router the address is one number.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Written</th><th scope="col">Bytes in binary</th><th scope="col">As one number</th></tr></thead>
+            <tbody>
+              <tr><td><code>203.0.113.150</code></td><td><code>11001011 00000000 01110001 10010110</code></td><td>203·2<sup>24</sup> + 0·2<sup>16</sup> + 113·2<sup>8</sup> + 150 = 3,405,803,926</td></tr>
+              <tr><td><code>10.1.7.42</code></td><td><code>00001010 00000001 00000111 00101010</code></td><td>167,839,530</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The examples on this page use the three blocks reserved for documentation, <code>192.0.2.0/24</code>,
+          <code>198.51.100.0/24</code> and <code>203.0.113.0/24</code> <cs-cite ref="rfc5737">RFC 5737</cs-cite>, and the
+          private ranges <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code> and <code>192.168.0.0/16</code> that home and
+          company networks use internally <cs-cite ref="rfc1918">RFC 1918</cs-cite>. Bits are numbered 1 to 32 from the
+          left, so bit 1 is the most significant bit.</p>
+
+        <h2 id="prefixes"><span class="num">03</span>Prefixes, CIDR notation and netmasks</h2>
+        <p>A <dfn>prefix</dfn> names a block of addresses by fixing their first bits. In <dfn>CIDR notation</dfn>,
+          <code>a.b.c.d/len</code> means “every address whose first <em>len</em> bits equal the first <em>len</em> bits of
+          a.b.c.d”; <em>len</em> is the <dfn>prefix length</dfn> and the remaining 32 − <em>len</em> bits are free
+          <cs-cite ref="rfc4632">RFC 4632</cs-cite> <cs-cite ref="kr" loc="ch. 4, IPv4 addressing">Kurose &amp; Ross ch. 4</cs-cite>.
+          So <code>203.0.113.0/24</code> is the 256 addresses from 203.0.113.0 to 203.0.113.255.</p>
+        <p>The same length can be written as a <dfn>netmask</dfn>: a 32-bit number with <em>len</em> ones followed by
+          zeros. An address <code>x</code> is in the prefix <code>p/len</code> exactly when
+          <code>(x AND mask) = p</code>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Length</th><th scope="col">Netmask</th><th scope="col">Addresses covered</th><th scope="col">Example</th></tr></thead>
+            <tbody>
+              <tr><td>/0</td><td><code>0.0.0.0</code></td><td>2<sup>32</sup>: all of them</td><td><code>0.0.0.0/0</code>, the default route</td></tr>
+              <tr><td>/8</td><td><code>255.0.0.0</code></td><td>2<sup>24</sup> = 16,777,216</td><td><code>10.0.0.0/8</code></td></tr>
+              <tr><td>/16</td><td><code>255.255.0.0</code></td><td>2<sup>16</sup> = 65,536</td><td><code>10.1.0.0/16</code></td></tr>
+              <tr><td>/24</td><td><code>255.255.255.0</code></td><td>2<sup>8</sup> = 256</td><td><code>203.0.113.0/24</code></td></tr>
+              <tr><td>/25</td><td><code>255.255.255.128</code></td><td>2<sup>7</sup> = 128</td><td><code>203.0.113.128/25</code> (.128 to .255)</td></tr>
+              <tr><td>/32</td><td><code>255.255.255.255</code></td><td>1</td><td><code>203.0.113.200/32</code>, a host route</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>In a well-formed prefix every bit after the first <em>len</em> is zero. <code>10.1.2.3/16</code> breaks that
+          rule (it has <dfn>host bits</dfn> set); the block it presumably means is <code>10.1.0.0/16</code>. The lab
+          rejects such input and offers the corrected form; the Common mistakes section explains why silently keeping
+          it would be worse.</p>
+
+        <h2 id="cidr"><span class="num">04</span>Why CIDR replaced classful addressing</h2>
+        <p>Before CIDR, the network part of an address could only be 8, 16 or 24 bits long: class A, B and C networks
+          (today's /8, /16 and /24) <cs-cite ref="kr" loc="ch. 4, IPv4 addressing">Kurose &amp; Ross ch. 4</cs-cite>
+          <cs-cite ref="rfc4632">RFC 4632</cs-cite>. The steps were far too coarse. An organisation with 2,000 hosts was
+          too big for a class C (256 addresses) and got a class B with 65,536, wasting most of it, while every separately
+          announced network needed its own entry in the routers at the core of the Internet. RFC 4632 describes the
+          result: the class B space was running out and core routing tables were growing fast. <dfn>Classless
+          Inter-Domain Routing</dfn> (CIDR) allows any prefix length. It was introduced in 1993 in RFC 1519, which RFC
+          4632 replaced in 2006 <cs-cite ref="rfc4632">RFC 4632</cs-cite>.</p>
+        <p>Arbitrary lengths make <dfn>route aggregation</dfn> possible. Say an ISP holds <code>198.51.100.0/24</code>
+          and gives four customers a quarter each: <code>198.51.100.0/26</code>, <code>.64/26</code>,
+          <code>.128/26</code> and <code>.192/26</code>. The rest of the Internet does not need four entries; the ISP
+          announces the single prefix <code>198.51.100.0/24</code>, and one table entry covers all four customers
+          <cs-cite ref="rfc4632">RFC 4632</cs-cite> <cs-cite ref="kr" loc="ch. 4, IPv4 addressing">Kurose &amp; Ross ch. 4</cs-cite>.</p>
+        <p>Aggregates have exceptions. If the customer with <code>.192/26</code> moves to another ISP and keeps its
+          addresses, the new ISP announces <code>198.51.100.192/26</code> while the old one keeps announcing the /24.
+          A router now has both entries, and both match an address like 198.51.100.200. Longest-prefix match picks the
+          /26, the more specific route, so that customer's traffic goes to the right ISP while everyone else in the /24
+          still follows the aggregate. Kurose and Ross walk through the same situation with their own example
+          <cs-cite ref="kr" loc="ch. 4, IPv4 addressing">Kurose &amp; Ross ch. 4</cs-cite>.</p>
+
+        <h2 id="rule"><span class="num">05</span>The forwarding table and the longest-match rule</h2>
+        <p>A forwarding table is a list of entries <em>prefix → next hop</em>, where the next hop names the outgoing
+          link (an interface like <code>eth1</code>, or the address of the neighbouring router). For each packet the
+          router looks for the entries whose prefix contains the destination address and, if there are several, uses
+          the one with the <em>longest</em> prefix <cs-cite ref="kr" loc="ch. 4, destination-based forwarding">Kurose &amp; Ross ch. 4</cs-cite>.
+          RFC 1812, the requirements document for IPv4 routers, states the same rule as part of its route-selection
+          algorithm <cs-cite ref="rfc1812" loc="§5.2.4.3">RFC 1812 §5.2.4.3</cs-cite>. Two different prefixes of the
+          same length can never both contain one address, so when anything matches, the longest match is unique.</p>
+        <p>The entry <code>0.0.0.0/0</code> has length 0 and matches every address: it is the <dfn>default
+          route</dfn>, used only when nothing more specific matches. A router without one drops packets that match no
+          entry, and normally reports the failure to the sender with an ICMP “destination unreachable” message
+          <cs-cite ref="kr" loc="ch. 5, ICMP">Kurose &amp; Ross ch. 5</cs-cite>.</p>
+        <p>Here is the table of the lab's <em>Small ISP</em> preset, and four packets sent through it:</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Prefix</th><th scope="col">Next hop</th><th scope="col">What it is</th></tr></thead>
+            <tbody>
+              <tr><td><code>0.0.0.0/0</code></td><td><code>eth0</code></td><td>default: everything else goes upstream</td></tr>
+              <tr><td><code>10.0.0.0/8</code></td><td><code>eth2</code></td><td>internal network</td></tr>
+              <tr><td><code>198.51.100.0/24</code></td><td><code>eth1</code></td><td>a customer block</td></tr>
+              <tr><td><code>203.0.113.0/24</code></td><td><code>eth1</code></td><td>another customer block</td></tr>
+              <tr><td><code>203.0.113.128/25</code></td><td><code>eth2</code></td><td>its upper half, routed elsewhere</td></tr>
+              <tr><td><code>203.0.113.200/32</code></td><td><code>eth3</code></td><td>one host with its own route</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Destination</th><th scope="col">Matching entries</th><th scope="col">Longest</th><th scope="col">Sent to</th></tr></thead>
+            <tbody>
+              <tr><td><code>203.0.113.200</code></td><td>/0, 203.0.113.0/24, 203.0.113.128/25, 203.0.113.200/32</td><td>/32</td><td><code>eth3</code></td></tr>
+              <tr><td><code>203.0.113.150</code></td><td>/0, 203.0.113.0/24, 203.0.113.128/25</td><td>/25</td><td><code>eth2</code></td></tr>
+              <tr><td><code>203.0.113.9</code></td><td>/0, 203.0.113.0/24</td><td>/24</td><td><code>eth1</code></td></tr>
+              <tr><td><code>192.0.2.1</code></td><td>/0 only</td><td>/0</td><td><code>eth0</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Why does 203.0.113.150 match the /25? Its last byte is 150 = <code>10010110</code>. The /25 fixes the first
+          25 bits: the first three bytes 203.0.113 plus the top bit of the last byte, which must be 1 (the prefix's last
+          byte is 128 = <code>10000000</code>). 150 starts with a 1, so it matches; 9 = <code>00001001</code> starts with
+          a 0, so 203.0.113.9 does not.</p>
+
+        <cs-lab id="lpm-lab" label="Longest-prefix-match lab: a router's forwarding table" src="/cs/computer-networks/longest-prefix-match/lab.js">
+          <p>The interactive lab needs JavaScript. Without it, the worked example above and the trie walk in the next
+            sections cover the same lookups.</p>
+        </cs-lab>
+
+        <p>How to read the lab: the drawing is the binary trie built from the table (sections 06–08). Big circles hold a
+          route, with the next hop inside and the prefix underneath; dots are empty nodes. The strip under the drawing is
+          the destination address in binary, with the bit being read highlighted; its second row is the best route so
+          far (or, in a linear scan, the route being compared), with <code>·</code> for the bits that route ignores. The
+          table below lights up the same route. Press <em>Look up</em>, then use the step buttons or the arrow keys.</p>
+
+        <h2 id="linear"><span class="num">06</span>Lookup by linear scan</h2>
+        <p>The direct way to apply the rule is to compare the address with every entry and keep the longest match so
+          far. That costs one comparison per entry for every packet, and it must look at <em>all</em> of them: finding
+          a match does not mean a longer one is not still further down. (If the table is kept sorted by decreasing
+          prefix length, the first match is the longest, but the scan is still linear in the table size.)</p>
+<pre><code><span class="k">lookup_linear</span>(table, x):
+  best = NONE
+  <span class="k">for</span> (prefix, len, hop) <span class="k">in</span> table:
+    <span class="k">if</span> (x AND mask(len)) == prefix <span class="k">and</span> (best == NONE <span class="k">or</span> len &gt; best.len):
+      best = (prefix, len, hop)
+  <span class="k">return</span> best                 <span class="c">// NONE: drop the packet</span></code></pre>
+        <p>Set the lab's <em>Method</em> to <em>Linear scan</em> and look up 203.0.113.150: six comparisons, one per
+          route, and the best match changes twice (/0, then /24, then /25). A router at the core of the Internet has a
+          vastly bigger table and only a tiny time budget per packet, which is why real routers do not do this.</p>
+
+        <h2 id="trie"><span class="num">07</span>Lookup with a binary trie</h2>
+        <p>A <dfn>binary trie</dfn> (also called a unibit trie) stores prefixes by their bits
+          <cs-cite ref="varghese" loc="ch. 11">Varghese ch. 11</cs-cite> <cs-cite ref="survey">Ruiz-Sánchez et al. 2001</cs-cite>.
+          The root stands for the empty prefix. From any node, the child reached by bit 0 is drawn on the left and the
+          child reached by bit 1 on the right, so the node at depth <em>L</em> on the path spelled by some bits stands
+          for the prefix made of exactly those <em>L</em> bits. A route for <code>p/len</code> is stored at the node at
+          depth <em>len</em> along <code>p</code>'s bits; the nodes above it that hold no route are just branch points.
+          The default route, with no bits at all, sits at the root.</p>
+        <p>To look up an address, walk down from the root reading its bits from the most significant end. Every node you
+          pass stands for a prefix of the address, and deeper means longer, so remember the last node that held a route.
+          Stop when the child for the next bit is missing, or after all 32 bits. The route you remembered is the longest
+          match <cs-cite ref="survey">Ruiz-Sánchez et al. 2001</cs-cite> <cs-cite ref="varghese" loc="ch. 11">Varghese ch. 11</cs-cite>.</p>
+<pre><code><span class="k">lookup_trie</span>(root, x):
+  node = root;  best = root.route        <span class="c">// the default route, or NONE</span>
+  <span class="k">for</span> i = 1 <span class="k">to</span> 32:
+    b = bit i of x                       <span class="c">// bit 1 = most significant</span>
+    node = (b == 0) ? node.zero : node.one
+    <span class="k">if</span> node == NIL: <span class="k">break</span>                 <span class="c">// nothing longer can match</span>
+    <span class="k">if</span> node.route ≠ NONE: best = node.route
+  <span class="k">return</span> best</code></pre>
+        <p>Trace 203.0.113.150 through the <em>Small ISP</em> trie. The root holds the default route, so best =
+          <code>eth0</code> before reading anything. Bits 1–24 are the bytes 203.0.113; the walk passes only empty
+          nodes until, after bit 24, it reaches the node for <code>203.0.113.0/24</code>: best = <code>eth1</code>.
+          Bit 25 is 1, which leads to <code>203.0.113.128/25</code>: best = <code>eth2</code>. Bit 26 is 0, but that
+          node's only child is the 1-child on the way to <code>203.0.113.200/32</code>, so the walk stops. Answer:
+          <code>eth2</code>, after 26 node visits (25 bits read).</p>
+        <p>Notice that the linear scan needed only 6 comparisons for the same packet. The trie's cost does not depend
+          on how many routes there are, only on the address length, so it wins when tables are large, not when they
+          have six entries.</p>
+
+        <h2 id="update"><span class="num">08</span>Insert and delete</h2>
+        <p><strong>Insert</strong> walks down the prefix's bits in the same way, creating any missing nodes, and stores
+          the route at depth <em>len</em>. If that prefix already has a route, the lab replaces its next hop: a table
+          holds at most one entry per prefix.</p>
+        <p><strong>Delete</strong> finds the node and clears its route. If the node still has children it must stay, as a
+          branch point on their path. If it has none, it is now useless, and so may be its ancestors: walk back up,
+          removing every node that has no route and no remaining child, and stop at the first one that holds a route or
+          has another child (or at the root). Skipping this pruning would not give wrong answers, but dead branches
+          waste memory and make lookups walk further before they stop.</p>
+<pre><code><span class="k">insert</span>(root, prefix, len, hop):
+  node = root
+  <span class="k">for</span> i = 1 <span class="k">to</span> len:
+    b = bit i of prefix
+    <span class="k">if</span> node.child[b] == NIL: node.child[b] = new empty node
+    node = node.child[b]
+  node.route = (prefix, len, hop)         <span class="c">// replaces an existing route</span>
+
+<span class="k">delete</span>(root, prefix, len):
+  path = nodes from root down to depth len along prefix   <span class="c">// stop if one is missing</span>
+  path.last.route = NONE
+  <span class="k">for</span> node <span class="k">in</span> reverse(path) <span class="k">except</span> root:
+    <span class="k">if</span> node.route ≠ NONE <span class="k">or</span> node has a child: <span class="k">break</span>
+    unlink node from its parent</code></pre>
+        <p>In the lab, delete <code>203.0.113.200/32</code> from the <em>Small ISP</em> table: seven empty nodes on the
+          way to it are pruned, back up to <code>203.0.113.128/25</code>, which stays because it holds a route.</p>
+
+        <h2 id="cost"><span class="num">09</span>Cost, and faster structures</h2>
+        <p>A lookup reads at most one bit per level, so it takes at most <em>W</em> steps, where <em>W</em> = 32 is the
+          address length (<em>W</em> = 128 for IPv6). Insert and delete also take <em>O(W)</em>. Each node holds two
+          child pointers and a route slot, and a prefix of length <em>len</em> adds at most <em>len</em> new nodes, so
+          <em>N</em> prefixes need <em>O(NW)</em> nodes in the worst case
+          <cs-cite ref="survey">Ruiz-Sánchez et al. 2001</cs-cite> <cs-cite ref="varghese" loc="ch. 11">Varghese ch. 11</cs-cite>.
+          The lab's stats show the node count: the six <em>Small ISP</em> routes already need 61 nodes.</p>
+        <p>Up to 32 dependent memory reads per packet is still too slow for fast links, so real lookup schemes squeeze
+          the trie. Pointers for further reading, all covered in the survey by Ruiz-Sánchez, Biersack and Dabbous and in
+          Varghese's chapter on prefix lookups <cs-cite ref="survey">Ruiz-Sánchez et al. 2001</cs-cite>
+          <cs-cite ref="varghese" loc="ch. 11">Varghese ch. 11</cs-cite>:</p>
+        <ul>
+          <li><strong>Path compression</strong> (Patricia tries): skip chains of one-child nodes that hold no route. The
+            lab draws the trie this way by default; tick <em>Draw every node</em> to see what is being skipped.</li>
+          <li><strong>Multibit tries</strong>: read several bits per step (the <em>stride</em>), trading memory for fewer
+            steps.</li>
+          <li><strong>The Luleå algorithm</strong> and similar schemes: compress a multibit trie until it fits in fast
+            memory.</li>
+          <li><strong>TCAMs</strong>: special memory hardware that compares an address with every entry at once and
+            returns the matching entry in essentially constant time <cs-cite ref="kr" loc="ch. 4, destination-based forwarding">Kurose &amp; Ross ch. 4</cs-cite>.</li>
+        </ul>
+
+        <h2 id="mistakes"><span class="num">10</span>Common mistakes</h2>
+        <cs-callout type="mistake" heading="Taking the first match instead of the longest">
+          <p>In the <em>Small ISP</em> table the default route is listed first, and it matches everything. A loop that
+            stops at the first match sends every packet upstream. Either scan the whole table, or keep it sorted by
+            decreasing prefix length. The lab's linear scan points out when the first match would have been wrong.</p>
+        </cs-callout>
+        <cs-callout type="mistake" heading="Forgetting the default route">
+          <p>Without <code>0.0.0.0/0</code>, any destination outside the listed prefixes has no route and is dropped.
+            Load the <em>Private ranges, no default route</em> preset and look up 203.0.113.9 to see it happen. In the
+            trie the default route lives at the root, so the walk starts with a best route already in hand.</p>
+        </cs-callout>
+        <cs-callout type="mistake" heading="Comparing text instead of bits">
+          <p><code>"10.1.10.5".startsWith("10.1.1")</code> is true, but 10.1.10.5 is not in <code>10.1.1.0/24</code>.
+            Prefixes are about bits, not characters, and most lengths (like /25 or /12) do not even line up with the
+            dots. Parse the address to a 32-bit number and compare with a mask.</p>
+        </cs-callout>
+        <cs-callout type="mistake" heading="Off-by-one masks, and the /0 and /32 edge cases">
+          <p>The mask for <code>/len</code> has exactly <em>len</em> one-bits. A common way to build it is to shift all ones
+            left by 32 − <em>len</em>, which breaks at /0: JavaScript takes shift counts modulo 32, so
+            <code>~0 &lt;&lt; 32</code> is still all ones, and in C shifting a 32-bit value by 32 is undefined. Treat /0
+            (mask 0, matches everything, lives at the root) and /32 (mask of all ones, exactly one address, depth 32)
+            as test cases. In JavaScript, also turn results back into unsigned numbers with <code>&gt;&gt;&gt; 0</code>:
+            bitwise operators return signed values, so 255.0.0.0 would otherwise come out negative.</p>
+        </cs-callout>
+        <cs-callout type="mistake" heading="Prefixes with host bits set">
+          <p>Stored as is, <code>10.1.2.3/16</code> can never match anything: <code>x AND 255.255.0.0</code> always ends in
+            .0.0, so it never equals 10.1.2.3. A route that silently never fires is worse than an error. Either reject
+            such prefixes or clear the host bits; this lab rejects them and offers <code>10.1.0.0/16</code> with one
+            click.</p>
+        </cs-callout>
+
+        <h2 id="lab-notes"><span class="num">11</span>About the lab</h2>
+        <p>The lab runs the same code that the test suite checks. The tests parse and format addresses and prefixes
+          back and forth, check the masks for every length from /0 to /32, and compare the trie lookup and the linear
+          scan with a brute-force longest match on thousands of random tables and addresses. They also insert and delete
+          routes in random order and check that the trie always equals one built from scratch from the remaining routes,
+          with no empty branches left over, and that every frame of every trace is well-formed. Choices to be aware of:</p>
+        <ul>
+          <li>Addresses must be four decimal numbers from 0 to 255. Leading zeros such as <code>010</code> are rejected,
+            because some parsers read them as octal (<code>010</code> = 8), so their meaning is ambiguous.</li>
+          <li>Prefixes must be written with <code>/len</code> and must not have host bits set (see above). A bare address
+            is not accepted as a prefix; write <code>/32</code> for a single host.</li>
+          <li>One route per prefix: adding a prefix that is already in the table replaces its next hop. Next hops are
+            short names (letters, digits and <code>. _ : -</code>), like <code>eth1</code> or <code>198.51.100.1</code>.</li>
+          <li>By default the drawing merges chains of empty one-child nodes into a single edge labelled with its bits (or
+            “20 bits”), like a path-compressed trie. The structure in memory is always the plain binary trie, and the
+            step counts count every node. <em>Draw every node</em> shows all of them, one bit per level.</li>
+          <li>The table holds up to 24 routes. The link in the address bar stores the table, the destination address,
+            the method and the drawing mode.</li>
+          <li>A real router also checks and decrements the packet's time-to-live, handles packets addressed to itself,
+            and may choose among equally long routes using other rules; the lab only does the lookup.</li>
+        </ul>
+
+        <section class="sources-section" aria-labelledby="sources-title">
+          <h2 id="sources-title">Sources</h2>
+          <ol class="sources">
+            <li id="src-kr" data-short="Kurose &amp; Ross, Computer Networking: A Top-Down Approach, 8th ed.">
+              James F. Kurose and Keith W. Ross. <cite>Computer Networking: A Top-Down Approach</cite>, 8th edition.
+              Pearson, 2021. Chapter 4, “The Network Layer: Data Plane”, and chapter 5, “The Network Layer: Control
+              Plane”.</li>
+            <li id="src-rfc4632" data-short="Fuller &amp; Li, RFC 4632: Classless Inter-domain Routing (CIDR)">
+              V. Fuller and T. Li. “Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation
+              Plan”. RFC 4632 (BCP 122), August 2006.
+              <a href="https://www.rfc-editor.org/rfc/rfc4632">rfc-editor.org/rfc/rfc4632</a>.</li>
+            <li id="src-rfc1812" data-short="Baker, RFC 1812: Requirements for IP Version 4 Routers">
+              F. Baker (editor). “Requirements for IP Version 4 Routers”. RFC 1812, June 1995. §5.2.4.3.
+              <a href="https://www.rfc-editor.org/rfc/rfc1812">rfc-editor.org/rfc/rfc1812</a>.</li>
+            <li id="src-varghese" data-short="Varghese, Network Algorithmics">
+              George Varghese. <cite>Network Algorithmics: An Interdisciplinary Approach to Designing Fast Networked
+              Devices</cite>. Morgan Kaufmann, 2005. Chapter 11, “Prefix-Match Lookups”.</li>
+            <li id="src-survey" data-short="Ruiz-Sánchez, Biersack &amp; Dabbous, Survey and taxonomy of IP address lookup algorithms (2001)">
+              Miguel Á. Ruiz-Sánchez, Ernst W. Biersack and Walid Dabbous. “Survey and Taxonomy of IP Address Lookup
+              Algorithms”. <cite>IEEE Network</cite> 15(2), 2001.</li>
+            <li id="src-rfc5737" data-short="Arkko, Cotton &amp; Vegoda, RFC 5737: IPv4 Address Blocks Reserved for Documentation">
+              J. Arkko, M. Cotton and L. Vegoda. “IPv4 Address Blocks Reserved for Documentation”. RFC 5737, January 2010.
+              <a href="https://www.rfc-editor.org/rfc/rfc5737">rfc-editor.org/rfc/rfc5737</a>.</li>
+            <li id="src-rfc1918" data-short="Rekhter et al., RFC 1918: Address Allocation for Private Internets">
+              Y. Rekhter, B. Moskowitz, D. Karrenberg, G. J. de Groot and E. Lear. “Address Allocation for Private
+              Internets”. RFC 1918 (BCP 5), February 1996.
+              <a href="https://www.rfc-editor.org/rfc/rfc1918">rfc-editor.org/rfc/rfc1918</a>.</li>
+          </ol>
+        </section>
+      </article>
+
+      <nav class="prevnext" id="cs-prevnext" aria-label="More topics"></nav>
+
+      <footer class="site-footer">
+        <p>Spotted a mistake? Open an issue on <a href="https://github.com/BrunaLimaa/brunalimaa.github.io">GitHub</a>.</p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
