@@ -16,12 +16,15 @@ cs/
   lib/shell.js               header, search ("/"), sidebar drawer, breadcrumb, meta, prev/next, home
   lib/components/            <cs-lab> window, <cs-cite> footnotes, <cs-term> popovers, <cs-callout>
   lib/engine/stepper.js      plays a trace frame by frame (play/pause/step/speed)
-  lib/viz/tree.js            pure tidy binary-tree layout + animated SVG drawer (reusable)
+  lib/viz/tree.js            pure tidy binary-tree layout + animated SVG drawer (reusable; optional
+                             sublabels, edge labels/roles, per-node radius, shrink-to-fit, straight-down only children)
   lib/viz/grid.js            pure gridworld layout + SVG drawer (Q-value wedges, arrows, agent, cursor)
   algos/bst.js               pure BST algorithms that return { result, trace }
   algos/qlearning.js         gridworld MDP, seeded ε-greedy Q-learning, value iteration (Q*)
+  algos/lpm.js               IPv4 parsing, prefixes/masks, binary trie insert/delete/lookup, linear scan (traces)
   data-structures/binary-search-tree/   index.html (article) + lab.js (topic-local glue)
   classic-ai/q-learning/     index.html (article) + lab.js (topic-local glue)
+  computer-networks/longest-prefix-match/   index.html (article) + lab.js (forwarding table, trie, bit strip)
 tests/                       node --test: algorithms, tree + grid layout, stepper, manifest
 ```
 

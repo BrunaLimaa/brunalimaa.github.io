@@ -69,12 +69,13 @@ export async function mount(lab) {
 
   /* ---------- stage: trie + 32-bit strip ---------- */
   lab.canvas.classList.add('lpm-canvas');
-  const treeHost = h('div', { class: 'lpm-trie' });
+  // focusable so keyboard users can scroll a large drawing (the lab's shortcuts still work here)
+  const treeHost = h('div', { class: 'lpm-trie', tabindex: '0', role: 'region', 'aria-label': 'Trie drawing (scrollable)' });
   const strip = h('div', { class: 'lpm-strip', 'aria-hidden': 'true' });
   lab.canvas.append(treeHost, strip);
 
   const sizes = () => (unibit
-    ? { normal: { r: 15, unit: 124, level: 50, pad: 64 }, compact: { r: 14, unit: 104, level: 48, pad: 62 } }
+    ? { normal: { r: 15, unit: 124, level: 54, pad: 64 }, compact: { r: 14, unit: 104, level: 52, pad: 62 } }
     : { normal: { r: 18, unit: 124, level: 78, pad: 64 }, compact: { r: 16, unit: 104, level: 70, pad: 62 } });
 
   const view = new TreeView(treeHost, {
