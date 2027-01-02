@@ -16,6 +16,9 @@
  *    frames (nodes glide to their new positions, new nodes pop, removed nodes fade).
  *    Generic over node shape through accessors, so heaps / red-black trees can reuse
  *    it: pass `nodeClass(node)` to add e.g. "is-red" / "is-black".
+ *    Optional extras (all off by default, used by the binary-trie lab): per-node radius,
+ *    a second label under the node, labels on edges, edge roles, custom sizes, and a
+ *    layout option that puts an only child straight below its parent.
  *
  * Nothing touches the DOM at import time, so Node's test runner can import this file.
  */
@@ -30,11 +33,15 @@ export const defaultAccessors = Object.freeze({
 });
 
 /**
+ * @param options.singleChildOffset  horizontal offset of an only child from its parent,
+ *   in units (default 0.5, the BST look). 0 puts an only child straight below its parent,
+ *   which keeps long one-child chains (e.g. binary tries) from drifting sideways; the
+ *   in-order guarantee below then becomes non-strict for those chains.
  * @returns {{ nodes: Map<any,{x:number,y:number,depth:number,node:any,parent:any|null}>,
  *             edges: Array<{from:any,to:any}>, minX:number, maxX:number, width:number, depth:number }}
  *   x in layout units (min x normalised to 0), y = depth (root 0). Empty tree: no nodes, depth -1.
  */
-export function layoutTree(root, accessors = {}) {
+export function layoutTree(root, accessors = {}, { singleChildOffset = HALF } = {}) {
   const acc = { ...defaultAccessors, ...accessors };
   const nodes = new Map();
   const edges = [];
@@ -46,8 +53,9 @@ export function layoutTree(root, accessors = {}) {
     const L = acc.left(n), R = acc.right(n);
     const li = L ? measure(L) : null;
     const ri = R ? measure(R) : null;
-    let dl = li ? HALF + li.hi : 0;   // left child sits at -dl
-    let dr = ri ? HALF - ri.lo : 0;   // right child sits at +dr
+    const off = li && ri ? HALF : singleChildOffset;
+    let dl = li ? off + li.hi : 0;    // left child sits at -dl
+    let dr = ri ? off - ri.lo : 0;    // right child sits at +dr
     if (li && ri) dl = dr = Math.max(dl, dr); // centre the parent
     const m = { dl, dr, lo: li ? -dl + li.lo : 0, hi: ri ? dr + ri.hi : 0 };
     info.set(n, m);
@@ -94,6 +102,19 @@ export class TreeView {
    *   nodeClass    (node) => string   extra classes per node (e.g. red/black)
    *   onSelect     (key) => void      click / tap on a node
    *   ariaLabel    (layout) => string description for the SVG
+   *   Optional (default: off, the BST look is unchanged):
+   *   sizes        { normal: {r,unit,level,pad}, compact: {...} } overrides (partial is fine)
+   *   layout       options for layoutTree, e.g. { singleChildOffset: 0 }
+   *   nodeRadius   (node, r) => number    radius per node (e.g. small dots for empty nodes)
+   *   sublabel     (node) => string        second label drawn under the node
+   *   nodeTitle    (node) => string        tooltip (<title>) per node
+   *   edgeLabel    (child, parent, { role, progress }) => string | [{ text, cls }] | null
+   *                label beside the edge into `child` (left children: left side, right: right side)
+   *   minScale     0..1: when the drawing is wider than the container, shrink it down to this
+   *                factor before falling back to panning (default 1: never shrink)
+   *   edgeLabelAt  0..1, where along the edge (parent → child) the label sits (default 0.5)
+   * Frames may also carry highlight.edgeRoles { [childKey]: role } (class "role-<role>" on the
+   * edge and its label) and highlight.edgeProgress { [childKey]: any } (passed to edgeLabel).
    */
   constructor(container, opts = {}) {
     this.container = container;
@@ -106,6 +127,16 @@ export class TreeView {
     this.edgeEls = new Map();  // child key -> <line>
     this.frame = null;
     this.raf = 0;
+    this.sizes = opts.sizes || null;
+    this.layoutOptions = opts.layout || undefined;
+    this.nodeRadius = opts.nodeRadius || null;
+    this.sublabel = opts.sublabel || null;
+    this.nodeTitle = opts.nodeTitle || null;
+    this.edgeLabel = opts.edgeLabel || null;
+    this.edgeLabelEls = new Map(); // child key -> <text>
+    this.edgeLabelAt = opts.edgeLabelAt ?? 0.5;
+    this.minScale = opts.minScale ?? 1;
+    this.scale = 1;
 
     container.classList.add('tree-view');
     this.svg = el('svg', { role: 'img', class: 'tree-view__svg' });
@@ -114,6 +145,10 @@ export class TreeView {
     this.gEdges = el('g', { class: 'tree-view__edges' });
     this.gNodes = el('g', { class: 'tree-view__nodes' });
     this.svg.append(this.gEdges, this.gNodes);
+    if (this.edgeLabel) {
+      this.gEdgeLabels = el('g', { class: 'tree-view__edge-labels' });
+      this.gNodes.before(this.gEdgeLabels);
+    }
     this.emptyEl = document.createElement('p');
     this.emptyEl.className = 'tree-view__empty';
     this.emptyEl.textContent = 'Empty tree. Insert a key to plant the root.';
@@ -141,14 +176,16 @@ export class TreeView {
 
   metrics() {
     const compact = this.container.clientWidth < 520;
-    return compact ? { r: 17, unit: 42, level: 62, pad: 28 } : { r: 21, unit: 58, level: 76, pad: 36 };
+    const base = compact ? { r: 17, unit: 42, level: 62, pad: 28 } : { r: 21, unit: 58, level: 76, pad: 36 };
+    if (!this.sizes) return base;
+    return { ...base, ...((compact ? this.sizes.compact : this.sizes.normal) || {}) };
   }
 
   /** frame: { tree, highlight?: {nodes, edges, path}, floating?: [{key, anchor}] } */
   render(frame, { duration = 420 } = {}) {
     this.frame = frame;
     const { r, unit, level, pad } = this.metrics();
-    const lay = layoutTree(frame.tree, this.acc);
+    const lay = layoutTree(frame.tree, this.acc, this.layoutOptions);
     const hl = frame.highlight || {};
     const roles = hl.nodes || {};
     const hlEdges = new Set((hl.edges || []).map(([a, b]) => `${a}>${b}`));
@@ -160,14 +197,16 @@ export class TreeView {
     const contentH = Math.max(0, lay.depth) * level + pad * 2 + (floating.length ? level * 0.4 : 0);
     const cw = this.container.clientWidth || contentW;
     const ch = this.container.clientHeight || contentH;
-    const W = Math.max(cw, contentW);
-    const H = Math.max(ch - 4, contentH, 120);
+    const s = this.minScale < 1 && contentW > cw ? Math.max(this.minScale, cw / contentW) : 1;
+    this.scale = s;
+    const W = Math.max(cw / s, contentW);
+    const H = Math.max((ch - 4) / s, contentH, 120);
     const ox = (W - contentW) / 2 + pad;
     const oy = Math.max(pad + (floating.length ? level * 0.4 : 0), (H - contentH) / 2 + pad * 0.6);
-    this.svg.setAttribute('width', W);
-    this.svg.setAttribute('height', H);
+    this.svg.setAttribute('width', W * s);
+    this.svg.setAttribute('height', H * s);
     this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    this.container.classList.toggle('is-pannable', W > cw + 1 || H > ch + 1);
+    this.container.classList.toggle('is-pannable', W * s > cw + 1 || H * s > ch + 1);
     this.titleEl.textContent = this.ariaLabel(lay, frame);
     this.emptyEl.hidden = lay.nodes.size > 0 || floating.length > 0;
 
@@ -194,14 +233,24 @@ export class TreeView {
         g.dataset.keyType = typeof k;
         const inner = el('g', { class: 'tree-node__body' });
         inner.append(el('circle', { r, class: 'tree-node__circle' }), el('text', { class: 'tree-node__label', 'text-anchor': 'middle', dy: '0.35em' }));
+        if (this.nodeTitle) g.append(el('title'));
         g.append(inner);
+        // outside the body, so the "current" zoom and pop animations do not stretch it
+        if (this.sublabel) g.append(el('text', { class: 'tree-node__sublabel', 'text-anchor': 'middle' }));
         this.gNodes.append(g);
         this.nodeEls.set(k, g);
         if (!this.pos.has(k)) this.pos.set(k, { ...t });
         if (duration > 0) g.classList.add('is-entering');
       }
-      g.querySelector('circle').setAttribute('r', r);
+      const rr = this.nodeRadius && n ? this.nodeRadius(n, r) : r;
+      g.querySelector('circle').setAttribute('r', rr);
       g.querySelector('text').textContent = n ? this.acc.label(n) : String(k);
+      if (this.sublabel) {
+        const sub = g.querySelector('.tree-node__sublabel');
+        sub.textContent = n ? this.sublabel(n) || '' : '';
+        sub.setAttribute('y', (rr + 13).toFixed(1));
+      }
+      if (this.nodeTitle) g.querySelector('title').textContent = n ? this.nodeTitle(n) || '' : '';
       const role = roles[k] || '';
       g.setAttribute('class', ['tree-node', role && `role-${role}`, onPath.has(k) && 'on-path', floatSet.has(k) && 'is-floating', n ? this.nodeClass(n) : '', g.classList.contains('is-entering') && 'is-entering'].filter(Boolean).join(' '));
       if (g.classList.contains('is-entering')) setTimeout(() => g.classList.remove('is-entering'), 600);
@@ -215,6 +264,7 @@ export class TreeView {
     }
 
     // Edges keyed by child.
+    const edgeRoles = hl.edgeRoles || {};
     const edgeSeen = new Set();
     for (const e of lay.edges) {
       edgeSeen.add(e.to);
@@ -226,12 +276,42 @@ export class TreeView {
       }
       line.dataset.from = String(e.from);
       line.dataset.fromType = typeof e.from;
-      line.setAttribute('class', `tree-edge${hlEdges.has(`${e.from}>${e.to}`) ? ' is-highlighted' : ''}`);
+      line.setAttribute('class', `tree-edge${hlEdges.has(`${e.from}>${e.to}`) ? ' is-highlighted' : ''}${edgeRoles[e.to] ? ` role-${edgeRoles[e.to]}` : ''}`);
     }
     for (const [k, line] of this.edgeEls) if (!edgeSeen.has(k)) { line.remove(); this.edgeEls.delete(k); }
+    if (this.edgeLabel) this.renderEdgeLabels(lay, hlEdges, edgeRoles, hl.edgeProgress || {});
 
     this.animateTo(target, duration);
     this.revealFocus(roles, target, duration);
+  }
+
+  renderEdgeLabels(lay, hlEdges, edgeRoles, edgeProgress) {
+    const seen = new Set();
+    for (const e of lay.edges) {
+      const child = lay.nodes.get(e.to).node, parent = lay.nodes.get(e.from).node;
+      const value = this.edgeLabel(child, parent, { role: edgeRoles[e.to] || null, progress: edgeProgress[e.to] ?? null });
+      if (value == null || value === '') continue;
+      seen.add(e.to);
+      let t = this.edgeLabelEls.get(e.to);
+      if (!t) {
+        t = el('text', { class: 'tree-edge__label', dy: '0.35em' });
+        this.gEdgeLabels.append(t);
+        this.edgeLabelEls.set(e.to, t);
+      }
+      t.dataset.from = String(e.from);
+      t.dataset.fromType = typeof e.from;
+      const side = this.acc.left(parent) === child ? 'left' : 'right';
+      t.dataset.side = side;
+      t.setAttribute('text-anchor', side === 'left' ? 'end' : 'start');
+      t.setAttribute('class', `tree-edge__label${hlEdges.has(`${e.from}>${e.to}`) ? ' is-highlighted' : ''}${edgeRoles[e.to] ? ` role-${edgeRoles[e.to]}` : ''}`);
+      t.replaceChildren();
+      for (const seg of typeof value === 'string' ? [{ text: value }] : value) {
+        const span = el('tspan', seg.cls ? { class: seg.cls } : {});
+        span.textContent = seg.text;
+        t.append(span);
+      }
+    }
+    for (const [k, t] of this.edgeLabelEls) if (!seen.has(k)) { t.remove(); this.edgeLabelEls.delete(k); }
   }
 
   animateTo(target, duration) {
@@ -252,6 +332,15 @@ export class TreeView {
         line.setAttribute('x1', a.x.toFixed(2)); line.setAttribute('y1', a.y.toFixed(2));
         line.setAttribute('x2', b.x.toFixed(2)); line.setAttribute('y2', b.y.toFixed(2));
       }
+      for (const [childKey, t] of this.edgeLabelEls) {
+        const fk = t.dataset.fromType === 'number' ? Number(t.dataset.from) : t.dataset.from;
+        const a = this.pos.get(fk), b = this.pos.get(childKey);
+        if (!a || !b) continue;
+        const gap = 7;
+        const f = this.edgeLabelAt;
+        t.setAttribute('x', (a.x + (b.x - a.x) * f + (t.dataset.side === 'left' ? -gap : gap)).toFixed(2));
+        t.setAttribute('y', (a.y + (b.y - a.y) * f).toFixed(2));
+      }
     };
     if (duration <= 0) { apply(1); return; }
     const start = performance.now();
@@ -268,8 +357,9 @@ export class TreeView {
     const keys = Object.keys(roles);
     if (!keys.length) return;
     const pick = keys.find((k) => roles[k] === 'current') ?? keys[keys.length - 1];
-    const t = target.get(Number.isNaN(Number(pick)) ? pick : Number(pick)) || target.get(pick);
-    if (!t) return;
+    const t0 = target.get(Number.isNaN(Number(pick)) ? pick : Number(pick)) || target.get(pick);
+    if (!t0) return;
+    const t = { x: t0.x * this.scale, y: t0.y * this.scale };
     const c = this.container;
     const m = 60;
     let left = c.scrollLeft, top = c.scrollTop;

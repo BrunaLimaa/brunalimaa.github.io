@@ -28,6 +28,7 @@ export const AREAS = [
   { id: 'computer-architecture', title: 'Computer architecture', icon: '/cs/assets/icon-computer-architecture.svg', accent: '#3a86ff', ink: '#1a52b8', inkDark: '#8ab6ff', blurb: 'What happens inside the CPU: pipelines, caches and memory.' },
   { id: 'operating-systems', title: 'Operating systems', icon: '/cs/assets/icon-operating-systems.svg', accent: '#ef476f', ink: '#ad1240', inkDark: '#ff8fab', blurb: 'The layer that shares one machine between many programs.' },
   { id: 'processes-threads', title: 'Processes & threads', icon: '/cs/assets/icon-processes-threads.svg', accent: '#f6c90e', ink: '#735a00', inkDark: '#ffe066', blurb: 'Running many things at once: scheduling, concurrency and synchronisation.' },
+  { id: 'computer-networks', title: 'Computer networks', icon: '/cs/assets/icon-computer-networks.svg', accent: '#8ac926', ink: '#3d6a0c', inkDark: '#a6e05a', blurb: 'How packets find their way: addressing, forwarding, routing and congestion control.' },
 ];
 
 const soon = (id, area, title, summary, aliases = []) => ({ id, area, title, path: null, summary, aliases, status: 'soon', added: null, reviewed: null, labs: [], sources: [] });
@@ -74,6 +75,22 @@ export const TOPICS = [
   soon('virtual-memory', 'operating-systems', 'Virtual memory & paging', 'Every process gets its own address space.', ['paging', 'tlb', 'page table']),
   soon('cpu-scheduling', 'processes-threads', 'CPU scheduling', 'FCFS, SJF, round robin and MLFQ on a Gantt chart.', ['scheduler', 'round robin', 'mlfq']),
   soon('processes-vs-threads', 'processes-threads', 'Processes vs threads', 'What is shared, what is private, and why it matters.', ['thread', 'process', 'concurrency']),
+  {
+    id: 'longest-prefix-match',
+    area: 'computer-networks',
+    title: 'IP forwarding: longest-prefix match',
+    path: '/cs/computer-networks/longest-prefix-match/',
+    summary: 'How a router picks the outgoing link for a packet: the most specific matching prefix wins, found bit by bit in a binary trie.',
+    aliases: ['lpm', 'longest prefix match', 'forwarding table', 'routing table', 'cidr', 'subnet', 'prefix', 'binary trie', 'ip lookup', 'router'],
+    status: 'draft',
+    added: '2027-01-02',
+    reviewed: null,
+    labs: ['lpm'],
+    sources: ['Kurose & Ross 8e ch. 4', 'RFC 4632 (CIDR)', 'RFC 1812 §5.2.4.3', 'Varghese, Network Algorithmics ch. 11', 'Ruiz-Sánchez et al. 2001'],
+  },
+  soon('subnetting', 'computer-networks', 'Subnetting & CIDR', 'Carve an address block into subnets and sum routes back up.', ['subnet mask', 'cidr', 'supernetting', 'aggregation']),
+  soon('link-state-routing', 'computer-networks', 'Link-state routing with Dijkstra', 'Every router maps the whole network and computes its own shortest paths.', ['ospf', 'dijkstra', 'routing']),
+  soon('tcp-congestion-control', 'computer-networks', 'TCP congestion control', 'Slow start, AIMD and what TCP does when a packet is lost.', ['slow start', 'aimd', 'congestion window', 'tcp reno']),
 ];
 
 export const areaById = (id) => AREAS.find((a) => a.id === id) || null;

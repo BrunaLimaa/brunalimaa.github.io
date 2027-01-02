@@ -89,3 +89,51 @@ test('duplicate keys are reported, not silently overlapped', () => {
   const leaf = { key: 1, left: null, right: null };
   assert.throws(() => layoutTree({ key: 1, left: leaf, right: null }), /duplicate/);
 });
+
+test('default singleChildOffset is the BST look (explicit 0.5 gives the same layout)', () => {
+  const rng = mulberry32(77);
+  for (let r = 0; r < 50; r++) {
+    const t = bst.fromKeys(Array.from({ length: randInt(rng, 0, 40) }, () => randInt(rng, 0, 999)));
+    const a = layoutTree(t), b = layoutTree(t, {}, { singleChildOffset: 0.5 });
+    assert.deepEqual([...a.nodes].map(([k, p]) => [k, p.x, p.y]), [...b.nodes].map(([k, p]) => [k, p.x, p.y]));
+    assert.equal(a.width, b.width);
+  }
+});
+
+test('singleChildOffset 0 (binary tries): only children straight below, still no overlaps', async () => {
+  const lpm = await import('../../cs/algos/lpm.js');
+  const acc = { key: (n) => n.key, left: (n) => n.zero, right: (n) => n.one };
+  const rng = mulberry32(303);
+  for (let r = 0; r < 120; r++) {
+    let trie = lpm.emptyTrie();
+    for (let i = randInt(rng, 0, 12); i > 0; i--) {
+      const len = randInt(rng, 0, 32);
+      const addr = ((randInt(rng, 0, 0xffff) * 0x10000 + randInt(rng, 0, 0xffff)) & lpm.maskOf(len)) >>> 0;
+      trie = lpm.insert(trie, lpm.makePrefix(addr, len), 'h').result.trie;
+    }
+    const lay = layoutTree(trie, acc, { singleChildOffset: 0 });
+    assert.equal(lay.nodes.size, lpm.countNodes(trie));
+    const byDepth = new Map();
+    for (const p of lay.nodes.values()) (byDepth.get(p.depth) || byDepth.set(p.depth, []).get(p.depth)).push(p.x);
+    for (const xs of byDepth.values()) {
+      xs.sort((a, b) => a - b);
+      for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] >= 1 - 1e-9, 'same-depth nodes >= 1 unit apart');
+    }
+    for (const p of lay.nodes.values()) {
+      const n = p.node;
+      if (n.zero && n.one) {
+        assert.ok(lay.nodes.get(n.zero.key).x < p.x && lay.nodes.get(n.one.key).x > p.x, 'two children: left and right of parent');
+      }
+      if ((n.zero || n.one) && !(n.zero && n.one)) {
+        const c = n.zero || n.one;
+        if (!c.zero && !c.one) assert.equal(lay.nodes.get(c.key).x, p.x, 'a leaf only child sits straight below');
+      }
+    }
+    assert.equal(Math.min(...[...lay.nodes.values()].map((p) => p.x)), 0);
+  }
+  // a pure chain stays vertical: width 0
+  const chain = lpm.insert(lpm.emptyTrie(), lpm.parsePrefix('203.0.113.200/32'), 'h').result.trie;
+  const lay = layoutTree(chain, acc, { singleChildOffset: 0 });
+  assert.equal(lay.width, 0);
+  assert.equal(lay.depth, 32);
+});
